@@ -19,6 +19,7 @@ import '../../../l10n/server_text.dart';
 import '../../../l10n/warehouse_localizations.dart';
 import '../domain/warehouse_models.dart';
 import '../operations_module.dart';
+import 'duty_field.dart';
 import 'scanner_screen.dart';
 
 /// Answers true when the order was shipped.
@@ -26,13 +27,18 @@ Future<bool> openShip(BuildContext context, WarehouseOrder order) async =>
     await Navigator.of(context).push(MaterialPageRoute<bool>(fullscreenDialog: true, builder: (_) => ShipOrderScreen(order: order))) ??
     false;
 
-/// Shows a shipment's label: the PDF in the share sheet (print, save), or the courier's page in the browser.
-Future<void> showLabel(BuildContext context, WidgetRef ref, String shipmentId, String tracking) async {
+/// Shows a label: the PDF in the share sheet (print, save), or the courier's page in the browser.
+Future<void> showLabel(
+  BuildContext context,
+  WidgetRef ref,
+  String tracking,
+  Future<LabelDocument> Function(WarehouseRepository repo) read,
+) async {
   final shared = AppLocalizations.of(context);
   final box = context.findRenderObject();
   final origin = box is RenderBox && box.hasSize ? box.localToGlobal(Offset.zero) & box.size : const Rect.fromLTWH(0, 0, 1, 1);
   try {
-    final doc = await ref.read(warehouseRepositoryProvider).label(shipmentId);
+    final doc = await read(ref.read(warehouseRepositoryProvider));
     switch (doc) {
       case LabelPdf(:final bytes):
         await ref.read(pdfSharerProvider)(bytes, 'label-${tracking.replaceAll(RegExp(r'[^\w-]'), '_')}.pdf', origin);
@@ -65,6 +71,10 @@ class _ShipOrderScreenState extends ConsumerState<ShipOrderScreen> {
   String? _error;
   RatesAnswer? _rates;
   BookedLabel? _booked;
+  DutyPayer _duty = DutyPayer.unknown;
+
+  /// An earlier purchase without a clear end: the server refuses another one until staff looked at the courier's site.
+  late LabelPurchase? _purchase = widget.order.labelPurchase;
 
   /// 'rates', 'ship' or the index of the label being bought: one thing at a time.
   Object? _busy;
@@ -143,11 +153,11 @@ class _ShipOrderScreenState extends ConsumerState<ShipOrderScreen> {
       t.confirmLabel('${rate.carrierLabel} ${rate.service}'.trim(), '${rate.price} ${rate.currency}'),
       yes: t.buyLabel,
     );
-    if (!ok || !mounted) return;
+    if (!ok || !mounted || !await confirmDuty(context, _duty) || !mounted) return;
     await _run(
       index,
       () async {
-        final s = await ref.read(warehouseRepositoryProvider).buyLabel(widget.order.id, rate, box);
+        final s = await ref.read(warehouseRepositoryProvider).buyLabel(widget.order.id, rate, box, duty: _duty);
         if (mounted) setState(() => _booked = s);
         ref.read(overviewProvider.notifier).load().ignore();
       },
@@ -169,14 +179,74 @@ class _ShipOrderScreenState extends ConsumerState<ShipOrderScreen> {
     final box = _box();
     if (box == null) return;
     if (_tracking.text.trim().isEmpty) return setState(() => _error = WarehouseLocalizations.of(context).trackingRequired);
+    if (!await confirmDuty(context, _duty) || !mounted) return;
     await _run('ship', () async {
       final nav = Navigator.of(context);
       await ref
           .read(warehouseRepositoryProvider)
-          .ship(widget.order.id, carrier: _carrier ?? carriers.first, tracking: _tracking.text.trim(), box: box, cost: _cost.text);
+          .ship(
+            widget.order.id,
+            carrier: _carrier ?? carriers.first,
+            tracking: _tracking.text.trim(),
+            box: box,
+            cost: _cost.text,
+            duty: _duty,
+          );
       ref.read(overviewProvider.notifier).load().ignore();
       nav.pop(true);
     });
+  }
+
+  Future<void> _notBooked() async {
+    if (!await askConfirm(context, WarehouseLocalizations.of(context).nothingBookedAsk) || !mounted) return;
+    await _run('unclear', () async {
+      await ref.read(warehouseRepositoryProvider).labelNotBooked(widget.order.id);
+      if (mounted) {
+        setState(() {
+          _purchase = null;
+          _unsure = false;
+        });
+      }
+      ref.read(overviewProvider.notifier).load().ignore();
+    });
+  }
+
+  Widget _purchaseNotice(LabelPurchase p) {
+    final t = WarehouseLocalizations.of(context);
+    final k = context.k;
+    final facts = [p.carrier, p.tracking].nonNulls.join(' · ');
+    return Semantics(
+      liveRegion: true,
+      container: true,
+      child: Container(
+        key: const Key('ship.purchase'),
+        padding: const EdgeInsetsDirectional.all(12),
+        decoration: BoxDecoration(color: k.warn.withValues(alpha: .12), borderRadius: AppRadius.sm),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 8,
+          children: [
+            Text(switch (p.state) {
+              'buying' => t.labelBuying,
+              'bought' => t.labelBought,
+              _ => t.labelUnclear,
+            }, style: KinanType.of(context).body(weight: FontWeight.w700)),
+            if (facts.isNotEmpty) Text(facts),
+            if (p.state != 'buying') ...[
+              Text(t.labelLook),
+              WhButton(
+                key: const Key('ship.notBooked'),
+                label: t.nothingBooked,
+                ghost: true,
+                block: true,
+                busy: _busy == 'unclear',
+                onPressed: _notBooked,
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
   }
 
   @override
@@ -221,7 +291,7 @@ class _ShipOrderScreenState extends ConsumerState<ShipOrderScreen> {
               label: t.printLabel,
               icon: Icons.print_outlined,
               block: true,
-              onPressed: () => showLabel(c, ref, s.shipmentId, s.tracking),
+              onPressed: () => showLabel(c, ref, s.tracking, (repo) => repo.label(s.shipmentId)),
             ),
           )
         else
@@ -254,6 +324,7 @@ class _ShipOrderScreenState extends ConsumerState<ShipOrderScreen> {
       spacing: 14,
       children: [
         Text('${o.recipient} · ${o.destination} · ${t.itemsCount('${o.items}')}', style: muted),
+        if (_purchase case final p?) _purchaseNotice(p),
         if (o.combineWith.isNotEmpty)
           Container(
             padding: const EdgeInsetsDirectional.all(12),
@@ -298,13 +369,18 @@ class _ShipOrderScreenState extends ConsumerState<ShipOrderScreen> {
             ],
           ),
         ),
+        KField(
+          label: t.dutyWho,
+          child: DutyDropdown(key: const Key('ship.duty'), value: _duty, onChanged: (d) => setState(() => _duty = d)),
+        ),
+        Text(t.dutyHint, style: muted),
         if (couriers.connected) ...[
           WhButton(
             key: const Key('ship.rates'),
             label: _busy == 'rates' ? t.askingCouriers : t.getPrices,
             busy: _busy == 'rates',
             block: true,
-            onPressed: _unsure ? null : _getRates,
+            onPressed: _unsure || _purchase != null ? null : _getRates,
           ),
           Text(couriers.names.join(' · '), style: muted),
           if (_rates case final r?) ...[
@@ -366,7 +442,7 @@ class _ShipOrderScreenState extends ConsumerState<ShipOrderScreen> {
     final eta = x.eta;
     final details = [
       if (x.via != null) t.via(x.via!),
-      if (x.ddp) 'DDP',
+      if (x.ddpConfirmed) 'DDP' else if (x.ddp) t.ddpUnconfirmed,
       if (eta != null && eta.isNotEmpty) x.via != null ? eta : t.arrives(eta.length > 10 ? eta.substring(0, 10) : eta),
     ].join(' · ');
     return Container(
@@ -400,7 +476,7 @@ class _ShipOrderScreenState extends ConsumerState<ShipOrderScreen> {
                   key: Key('rate.$i.buy'),
                   label: _busy == i ? t.booking : t.buyLabel,
                   busy: _busy == i,
-                  onPressed: _unsure ? null : () => _buy(i, x),
+                  onPressed: _unsure || _purchase != null ? null : () => _buy(i, x),
                 ),
             ],
           ),

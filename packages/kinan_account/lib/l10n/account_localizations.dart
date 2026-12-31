@@ -66,15 +66,20 @@ import 'account_localizations_it.dart';
 /// be consistent with the languages listed in the AccountLocalizations.supportedLocales
 /// property.
 abstract class AccountLocalizations {
-  AccountLocalizations(String locale) : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+  AccountLocalizations(String locale)
+    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
 
   final String localeName;
 
   static AccountLocalizations of(BuildContext context) {
-    return Localizations.of<AccountLocalizations>(context, AccountLocalizations)!;
+    return Localizations.of<AccountLocalizations>(
+      context,
+      AccountLocalizations,
+    )!;
   }
 
-  static const LocalizationsDelegate<AccountLocalizations> delegate = _AccountLocalizationsDelegate();
+  static const LocalizationsDelegate<AccountLocalizations> delegate =
+      _AccountLocalizationsDelegate();
 
   /// A list of this localizations delegate along with the default localizations
   /// delegates.
@@ -85,10 +90,11 @@ abstract class AccountLocalizations {
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
   /// of delegates is preferred or required.
-  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates = <LocalizationsDelegate<dynamic>>[
-    delegate,
-    ...GlobalMaterialLocalizations.delegates,
-  ];
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
+      <LocalizationsDelegate<dynamic>>[
+        delegate,
+        ...GlobalMaterialLocalizations.delegates,
+      ];
 
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[
@@ -443,16 +449,26 @@ abstract class AccountLocalizations {
   String get reportFailed;
 }
 
-class _AccountLocalizationsDelegate extends LocalizationsDelegate<AccountLocalizations> {
+class _AccountLocalizationsDelegate
+    extends LocalizationsDelegate<AccountLocalizations> {
   const _AccountLocalizationsDelegate();
 
   @override
   Future<AccountLocalizations> load(Locale locale) {
-    return SynchronousFuture<AccountLocalizations>(lookupAccountLocalizations(locale));
+    return SynchronousFuture<AccountLocalizations>(
+      lookupAccountLocalizations(locale),
+    );
   }
 
   @override
-  bool isSupported(Locale locale) => <String>['ar', 'de', 'en', 'es', 'fr', 'it'].contains(locale.languageCode);
+  bool isSupported(Locale locale) => <String>[
+    'ar',
+    'de',
+    'en',
+    'es',
+    'fr',
+    'it',
+  ].contains(locale.languageCode);
 
   @override
   bool shouldReload(_AccountLocalizationsDelegate old) => false;

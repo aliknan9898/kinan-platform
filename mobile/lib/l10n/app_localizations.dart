@@ -3072,6 +3072,114 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'AI answers can be wrong. Messages go to OpenAI, Anthropic or Google.'**
   String get aiNote;
+
+  /// No description provided for @weeklyOffers.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly offers in the app'**
+  String get weeklyOffers;
+
+  /// No description provided for @qaTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Questions & answers'**
+  String get qaTitle;
+
+  /// No description provided for @qaHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask about size, material, delivery…'**
+  String get qaHint;
+
+  /// No description provided for @qaAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask'**
+  String get qaAsk;
+
+  /// No description provided for @qaNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Kinan’s assistant answers right away from the product details; if it cannot, Kinan answers soon.'**
+  String get qaNote;
+
+  /// No description provided for @qaByAssistant.
+  ///
+  /// In en, this message translates to:
+  /// **'Answered by Kinan’s assistant'**
+  String get qaByAssistant;
+
+  /// No description provided for @qaByKinan.
+  ///
+  /// In en, this message translates to:
+  /// **'Answered by Kinan'**
+  String get qaByKinan;
+
+  /// No description provided for @qaWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for an answer'**
+  String get qaWaiting;
+
+  /// No description provided for @qaTooShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Write your question'**
+  String get qaTooShort;
+
+  /// No description provided for @emailCodeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm your email'**
+  String get emailCodeTitle;
+
+  /// No description provided for @emailCodeSentTo.
+  ///
+  /// In en, this message translates to:
+  /// **'We sent a code to'**
+  String get emailCodeSentTo;
+
+  /// No description provided for @emailCodeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The code works for 10 minutes. If you do not see the email, look in your spam folder.'**
+  String get emailCodeHint;
+
+  /// No description provided for @emailCodeAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Send a new code'**
+  String get emailCodeAgain;
+
+  /// No description provided for @emailCodeNew.
+  ///
+  /// In en, this message translates to:
+  /// **'We sent a new code'**
+  String get emailCodeNew;
+
+  /// No description provided for @emailCodeOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Use another email'**
+  String get emailCodeOther;
+
+  /// No description provided for @storedNote.
+  ///
+  /// In en, this message translates to:
+  /// **'We keep it and ship it in one box with your other stored orders.'**
+  String get storedNote;
+
+  /// No description provided for @storedShip.
+  ///
+  /// In en, this message translates to:
+  /// **'Ship my stored orders now'**
+  String get storedShip;
+
+  /// No description provided for @storedShipped.
+  ///
+  /// In en, this message translates to:
+  /// **'Stored orders that will ship together: {count}'**
+  String storedShipped(String count);
 }
 
 class _AppLocalizationsDelegate
@@ -3084,8 +3192,14 @@ class _AppLocalizationsDelegate
   }
 
   @override
-  bool isSupported(Locale locale) =>
-      <String>['ar', 'de', 'en', 'es', 'fr', 'it'].contains(locale.languageCode);
+  bool isSupported(Locale locale) => <String>[
+    'ar',
+    'de',
+    'en',
+    'es',
+    'fr',
+    'it',
+  ].contains(locale.languageCode);
 
   @override
   bool shouldReload(_AppLocalizationsDelegate old) => false;

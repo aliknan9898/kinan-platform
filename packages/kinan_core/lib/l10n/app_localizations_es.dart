@@ -5,12 +5,13 @@ import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
 
-/// The translations for Spanish (`es`).
+/// The translations for Spanish Castilian (`es`).
 class AppLocalizationsEs extends AppLocalizations {
   AppLocalizationsEs([String locale = 'es']) : super(locale);
 
   @override
-  String get errorNetwork => 'Sin conexión. Revisa tu internet e inténtalo de nuevo.';
+  String get errorNetwork =>
+      'Sin conexión. Revisa tu internet e inténtalo de nuevo.';
 
   @override
   String get errorGeneric => 'Algo ha salido mal. Inténtalo de nuevo.';
@@ -31,7 +32,8 @@ class AppLocalizationsEs extends AppLocalizations {
   String get noAccessTitle => 'No tienes acceso a esta sección';
 
   @override
-  String get noAccessBody => 'Pide acceso al propietario si lo necesitas para tu trabajo.';
+  String get noAccessBody =>
+      'Pide acceso al propietario si lo necesitas para tu trabajo.';
 
   @override
   String get noAccessBack => 'Volver a mis secciones';

@@ -78,7 +78,8 @@ class ShipLocalizationsFr extends ShipLocalizations {
   String get goodsItems => 'Types de marchandises';
 
   @override
-  String get customsNote => 'Nécessaire pour la douane. Kinan paie les droits et taxes d’importation : le destinataire ne paie rien à la livraison.';
+  String get customsNote =>
+      'Nécessaire pour la douane. Kinan paie les droits et taxes d’importation : le destinataire ne paie rien à la livraison.';
 
   @override
   String get compare => 'Comparer les prix';
@@ -93,7 +94,8 @@ class ShipLocalizationsFr extends ShipLocalizations {
   String get fillIn => 'Renseignez l’envoi pour voir les prix et délais.';
 
   @override
-  String get noOffers => 'Aucun transporteur ne propose de livraison porte-à-porte droits payés pour cet envoi. Essayez des colis plus petits ou plus légers.';
+  String get noOffers =>
+      'Aucun transporteur ne propose de livraison porte-à-porte droits payés pour cet envoi. Essayez des colis plus petits ou plus légers.';
 
   @override
   String offersCount(num count, String kg) {
@@ -135,7 +137,8 @@ class ShipLocalizationsFr extends ShipLocalizations {
   String get bestValue => 'Meilleur rapport qualité-prix';
 
   @override
-  String get acceptDuties => 'Je comprends que les droits et taxes d’importation ne sont pas inclus : le destinataire devra peut-être les payer, avec des frais de douane, à la livraison.';
+  String get acceptDuties =>
+      'Je comprends que les droits et taxes d’importation ne sont pas inclus : le destinataire devra peut-être les payer, avec des frais de douane, à la livraison.';
 
   @override
   String get acceptExw => 'Je comprends que je dois organiser et payer les services non inclus.';
@@ -203,7 +206,8 @@ class ShipLocalizationsFr extends ShipLocalizations {
   String get postcode => 'Code postal';
 
   @override
-  String get noProhibited => 'Le colis ne contient aucune marchandise interdite ou dangereuse (batteries seules, liquides inflammables, armes, espèces, médicaments sans ordonnance).';
+  String get noProhibited =>
+      'Le colis ne contient aucune marchandise interdite ou dangereuse (batteries seules, liquides inflammables, armes, espèces, médicaments sans ordonnance).';
 
   @override
   String get acceptTerms => 'J’accepte les conditions et l’avis de confidentialité.';
@@ -293,7 +297,8 @@ class ShipLocalizationsFr extends ShipLocalizations {
   String get soonTitle => 'Envoyez un colis avec le transporteur qui vous convient';
 
   @override
-  String get soonBody => 'Kinan Ship vous permettra de saisir un envoi une seule fois, puis de comparer les transporteurs par prix et délai.';
+  String get soonBody =>
+      'Kinan Ship vous permettra de saisir un envoi une seule fois, puis de comparer les transporteurs par prix et délai.';
 
   @override
   String get staffSignIn => 'Connexion du personnel';
@@ -302,7 +307,8 @@ class ShipLocalizationsFr extends ShipLocalizations {
   String get staffOnly => 'Kinan Ship est réservé au personnel de Kinan pour le moment.';
 
   @override
-  String get notAllowed => 'Ce compte ne peut pas encore ouvrir Kinan Ship. L’aperçu du personnel doit être activé, pour un compte admin, achats, finance, assistance ou entrepôt.';
+  String get notAllowed =>
+      'Ce compte ne peut pas encore ouvrir Kinan Ship. L’aperçu du personnel doit être activé, pour un compte admin, achats, finance, assistance ou entrepôt.';
 
   @override
   String get signIn => 'Se connecter';
@@ -375,7 +381,8 @@ class ShipLocalizationsFr extends ShipLocalizations {
   String get deleteAccount => 'Supprimer le compte';
 
   @override
-  String get deleteNote => 'Les réservations Kinan Ship ne sont pas annulées : les colis déjà réservés seront livrés. Ce téléphone les oublie ; conservez d’abord les e-mails de réservation.';
+  String get deleteNote =>
+      'Les réservations Kinan Ship ne sont pas annulées : les colis déjà réservés seront livrés. Ce téléphone les oublie ; conservez d’abord les e-mails de réservation.';
 
   @override
   String get continueWithApple => 'Continuer avec Apple';
@@ -388,4 +395,194 @@ class ShipLocalizationsFr extends ShipLocalizations {
 
   @override
   String get orEmail => 'Ou avec e-mail et mot de passe';
+
+  @override
+  String get stShort => 'Mon stockage';
+
+  @override
+  String get stTitle => 'Mes colis dans les entrepôts KINAN';
+
+  @override
+  String get stEmpty => 'Aucun colis dans nos entrepôts pour le moment.';
+
+  @override
+  String get stSend => 'Envoyer';
+
+  @override
+  String get stReady => 'Prêt à envoyer';
+
+  @override
+  String get stBooked => 'Réservé avec Kinan Ship';
+
+  @override
+  String get stService => 'Un service est en cours';
+
+  @override
+  String get stMeasure => 'L’entrepôt doit d’abord le mesurer';
+
+  @override
+  String get stRepack => 'L’entrepôt le remballe';
+
+  @override
+  String get stSupport => 'Écrivez au support';
+
+  @override
+  String get stRepackAll => 'Nous remballons chaque colis dans un emballage KINAN avant son départ.';
+
+  @override
+  String get stInspection => 'Contrôle en photos';
+
+  @override
+  String get stInspectionText => 'Nous ouvrons un colis, le contrôlons et vous envoyons des photos.';
+
+  @override
+  String get stCombine => 'Regrouper dans un carton';
+
+  @override
+  String get stCombineText => 'Nous mettons 2 colis ou plus dans un carton : vous payez l’envoi une seule fois.';
+
+  @override
+  String get stPerParcel => 'par colis';
+
+  @override
+  String get stFree => 'Gratuit';
+
+  @override
+  String get stContinue => 'Continuer';
+
+  @override
+  String get stChooseOne => 'Choisissez un colis';
+
+  @override
+  String get stChooseMore => 'Choisissez 2 colis ou plus';
+
+  @override
+  String get stNote => 'Note pour l’entrepôt (facultatif)';
+
+  @override
+  String get stServices => 'Vos services';
+
+  @override
+  String get stPhoto => 'Photo de contrôle';
+
+  @override
+  String get stLooksRight => 'Tout est correct';
+
+  @override
+  String get stWrong => 'Il y a un problème';
+
+  @override
+  String get stWhatWrong => 'Quel est le problème ?';
+
+  @override
+  String get stSendTeam => 'Envoyer à notre équipe';
+
+  @override
+  String get stCancelAsked => 'Vous avez demandé l’annulation. Notre équipe annule et vous rembourse.';
+
+  @override
+  String get stCancelService => 'Annuler ce service';
+
+  @override
+  String get stCancelServiceAsk => 'Annuler ce service ?';
+
+  @override
+  String get stKeep => 'Garder';
+
+  @override
+  String get stWarehouse => 'Entrepôt';
+
+  @override
+  String get coTitle => 'Regrouper mes colis dans un carton';
+
+  @override
+  String get coIntro =>
+      'Achetez dans plusieurs boutiques en Chine et envoyez tout à un seul entrepôt. Nous attendons vos colis, les mettons dans un carton et vous montrons la meilleure ligne.';
+
+  @override
+  String get coHere => 'Colis reçus :';
+
+  @override
+  String get coComing => 'En route :';
+
+  @override
+  String get coComplete => 'Tout ce que vous attendiez est arrivé.';
+
+  @override
+  String get coWaited => 'L’attente maximale choisie est terminée.';
+
+  @override
+  String get coStorage => 'Votre stockage gratuit se termine ou est terminé.';
+
+  @override
+  String get coFull => 'Le carton est plein.';
+
+  @override
+  String get coFreeUntil => 'Stockage gratuit jusqu’au :';
+
+  @override
+  String get coBest => 'Meilleure ligne actuelle :';
+
+  @override
+  String get coSave => 'Dans un seul carton, vous économisez environ';
+
+  @override
+  String get coLeaves => 'Départ :';
+
+  @override
+  String get coEstimate => 'Estimation de l’envoi seul. Vous voyez le prix exact avant de payer.';
+
+  @override
+  String get coPack => 'Les mettre dans un carton';
+
+  @override
+  String get coLine => 'Choisir une ligne d’envoi';
+
+  @override
+  String get coStop => 'Arrêter le regroupement';
+
+  @override
+  String get coStopAsk => 'Arrêter le regroupement ? Vos colis restent à l’entrepôt.';
+
+  @override
+  String get coDeliverTo => 'Livrer à';
+
+  @override
+  String get coHowMany => 'Combien de colis ? (facultatif)';
+
+  @override
+  String get coLongest => 'Attente maximale en jours';
+
+  @override
+  String get coStart => 'Commencer le regroupement';
+
+  @override
+  String get storedParcel => 'Un colis dans notre entrepôt';
+
+  @override
+  String get storedNote => 'Notre entrepôt a pesé et mesuré ce colis et le remet au transporteur.';
+
+  @override
+  String get storedOther => 'Envoyer un autre colis';
+
+  @override
+  String get storedSender => 'L’expéditeur est notre entrepôt. Nous vous envoyons la facture et le numéro de suivi par e-mail.';
+
+  @override
+  String get storedHandover => 'Notre entrepôt remet le colis au transporteur';
+
+  @override
+  String get kinanWarehouse => 'Entrepôt Kinan';
+
+  @override
+  String get noWarehouse => 'Aucun';
+
+  @override
+  String get cancelBooking => 'Annuler cette réservation';
+
+  @override
+  String get cancelBookingAsk => 'Annuler cette réservation ?';
+
+  @override
+  String get cancelBookingAsked => 'Vous avez demandé l’annulation. Notre équipe annule la réservation et vous rembourse.';
 }

@@ -17,8 +17,10 @@ import '../../../l10n/server_text.dart';
 import '../../../l10n/warehouse_localizations.dart';
 import '../domain/warehouse_models.dart';
 import '../operations_module.dart';
+import 'duty_field.dart';
 import 'inspection_sheet.dart';
 import 'ship_screen.dart';
+import 'storage_rows.dart';
 
 /// One row of a queue: the website's table row, with the column names as labels. On wide screens the facts stand side
 /// by side like the table; on a phone they wrap, so nothing hides behind a sideways scroll.
@@ -39,6 +41,8 @@ class QueueRowCard extends ConsumerWidget {
         final Parcel p => _parcel(context, ref, p),
         final WarehouseOrder o => _order(context, ref, o),
         final Shipment s => _shipment(context, ref, s),
+        final StorageCustomer c => StorageCard(key: ValueKey(c.id), customer: c),
+        final ServiceJob j => ServiceCard(key: ValueKey(j.id), job: j),
       },
     );
   }
@@ -100,7 +104,7 @@ class QueueRowCard extends ConsumerWidget {
           ? [(t.carrier, p.carrier), (t.product, p.item), (t.shop, p.shop), (t.order, p.orderId == null ? null : shortRef(p.orderId!))]
           : [
               (t.product, p.item),
-              (t.location, p.location),
+              (t.location, [p.warehouse, p.location].nonNulls.join(' · ')),
               (t.weightG, p.weightG == null ? null : '${p.weightG} g'),
               (t.receivedAt, shortDateTime(p.receivedAt)),
             ],
@@ -201,6 +205,7 @@ class QueueRowCard extends ConsumerWidget {
         (t.shippedAt, shortDateTime(s.shippedAt)),
       ],
       below: [
+        _ShipmentDuty(key: ValueKey('duty.${s.id}.${s.duty.name}'), shipment: s),
         Wrap(
           spacing: 8,
           runSpacing: 8,
@@ -220,7 +225,7 @@ class QueueRowCard extends ConsumerWidget {
                   label: t.label,
                   ghost: true,
                   icon: Icons.print_outlined,
-                  onPressed: () => showLabel(c, ref, s.id, s.tracking),
+                  onPressed: () => showLabel(c, ref, s.tracking, (repo) => repo.label(s.id)),
                 ),
               ),
             if (!s.delivered) _ConfirmDelivery(key: ValueKey('deliver.${s.id}'), shipment: s),
@@ -229,6 +234,37 @@ class QueueRowCard extends ConsumerWidget {
       ],
     );
   }
+}
+
+/// Who pays the import duty of a box that already left: changed here, read by the customer on the order.
+class _ShipmentDuty extends ConsumerStatefulWidget {
+  const _ShipmentDuty({super.key, required this.shipment});
+  final Shipment shipment;
+  @override
+  ConsumerState<_ShipmentDuty> createState() => _ShipmentDutyState();
+}
+
+class _ShipmentDutyState extends ConsumerState<_ShipmentDuty> {
+  bool _busy = false;
+
+  Future<void> _set(DutyPayer duty) async {
+    if (_busy || duty == widget.shipment.duty || !await confirmDuty(context, duty) || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      await ref.read(warehouseRepositoryProvider).setDutyPayer(widget.shipment.id, duty);
+      await ref.read(overviewProvider.notifier).load();
+    } catch (e) {
+      if (mounted) showKToast(context, warehouseErrorText(AppLocalizations.of(context), ref.read(appLanguageProvider), e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => KField(
+    label: WarehouseLocalizations.of(context).importDuty,
+    child: DutyDropdown(key: Key('shipment.${widget.shipment.id}.duty'), value: widget.shipment.duty, onChanged: _busy ? null : _set),
+  );
 }
 
 class _ConfirmDelivery extends ConsumerStatefulWidget {

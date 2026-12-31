@@ -6,6 +6,9 @@ import 'photo_screen.dart';
 import 'dart:async';
 
 import 'package:kinan_core/core/ui/kinan_actions.dart';
+
+import '../../notifications/shop_bell.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -84,6 +87,7 @@ class StoreTopBar extends ConsumerWidget {
                         tooltip: t.sellerCenter,
                         onPressed: () => unawaited(_openSellerCenter(ref)),
                       ),
+                      const ShopBell(),
                       // Light / dark is chosen in Account → Preferences only (owner decision), not in the header.
                       KIconButton(
                         key: const Key('topbar.cart'),

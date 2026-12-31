@@ -149,13 +149,16 @@ class ReelsLocalizationsDe extends ReelsLocalizations {
   String get whatLike => 'Was gefällt Ihnen?';
 
   @override
-  String get pickThree => 'Wählen Sie mindestens 3, damit Ihre ersten Reels zu Ihnen passen. Sie können das jederzeit in den Reels-Einstellungen ändern.';
+  String get pickThree =>
+      'Wählen Sie mindestens 3, damit Ihre ersten Reels zu Ihnen passen. Sie können das jederzeit in den Reels-Einstellungen ändern.';
 
   @override
-  String get choicesOnDevice => 'Ihre Auswahl bleibt auf diesem Gerät, bis Sie sich anmelden; danach wird sie in Ihrem Kinan-Konto gespeichert.';
+  String get choicesOnDevice =>
+      'Ihre Auswahl bleibt auf diesem Gerät, bis Sie sich anmelden; danach wird sie in Ihrem Kinan-Konto gespeichert.';
 
   @override
-  String get choicesOnAccount => 'Ihre Auswahl wird in Ihrem Kinan-Konto gespeichert. Sie können den persönlichen Feed in den Reels-Einstellungen ausschalten oder zurücksetzen.';
+  String get choicesOnAccount =>
+      'Ihre Auswahl wird in Ihrem Kinan-Konto gespeichert. Sie können den persönlichen Feed in den Reels-Einstellungen ausschalten oder zurücksetzen.';
 
   @override
   String get continueLabel => 'Weiter';

@@ -23,12 +23,12 @@ final savedBookingsStoreProvider = Provider<SavedBookingsStore>((ref) => SecureS
 /// The bookings made on this phone, newest first.
 final savedBookingsProvider = FutureProvider.autoDispose<List<SavedBooking>>((ref) => ref.watch(savedBookingsStoreProvider).all());
 
-/// Opens the booking form for [offer] of [result]; [from] / [to] carry the postcodes used for the prices.
+/// Opens the booking form for [offer] of [result]; [from] (null: our warehouse sends a stored parcel) / [to] carry the postcodes used for the prices.
 Future<void> openBookingForm(
   BuildContext context, {
   required QuoteResult result,
   required Offer offer,
-  required Place from,
+  required Place? from,
   required Place to,
 }) => Navigator.of(context).push(
   MaterialPageRoute<void>(

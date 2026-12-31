@@ -64,7 +64,8 @@ class SellerLocalizationsDe extends SellerLocalizations {
   String get pickPage => 'Seite auswählen';
 
   @override
-  String get bulkWarning => 'Ausgewählte Produkte entfernen? Käufer sehen sie nicht mehr. Frühere Bestellungen bleiben unberührt. Verknüpfte eBay-Angebote können ebenfalls enden.';
+  String get bulkWarning =>
+      'Ausgewählte Produkte entfernen? Käufer sehen sie nicht mehr. Frühere Bestellungen bleiben unberührt. Verknüpfte eBay-Angebote können ebenfalls enden.';
 
   @override
   String get supplierNotice => 'Verbinden Sie Ihr Lieferantenkonto';
@@ -124,7 +125,8 @@ class SellerLocalizationsDe extends SellerLocalizations {
   String get signInTitle => 'Melden Sie sich an, um auf Kinan zu verkaufen';
 
   @override
-  String get signInHint => 'Kaufen Sie bereits bei Kinan ein? Sie können dieselbe E-Mail-Adresse oder Gmail verwenden – Ihr Shop ist ein eigenes Konto.';
+  String get signInHint =>
+      'Kaufen Sie bereits bei Kinan ein? Sie können dieselbe E-Mail-Adresse oder Gmail verwenden – Ihr Shop ist ein eigenes Konto.';
 
   @override
   String get email => 'E-Mail';
@@ -142,7 +144,8 @@ class SellerLocalizationsDe extends SellerLocalizations {
   String get openShop => 'Shop eröffnen';
 
   @override
-  String get openShopHint => 'Neue Shops werden auf der Website eröffnet: Kinan prüft jeden neuen Verkäufer vor der ersten Veröffentlichung.';
+  String get openShopHint =>
+      'Neue Shops werden auf der Website eröffnet: Kinan prüft jeden neuen Verkäufer vor der ersten Veröffentlichung.';
 
   @override
   String get notSeller => 'Dies ist kein Verkäuferkonto. Kunden kaufen im Kinan-Shop ein.';
@@ -154,7 +157,8 @@ class SellerLocalizationsDe extends SellerLocalizations {
   String get npTitle => 'Eigenes Passwort wählen';
 
   @override
-  String get npBody => 'Sie haben sich mit einem temporären Passwort angemeldet. Wählen Sie ein neues (mindestens 10 Zeichen), um Ihren Shop zu öffnen.';
+  String get npBody =>
+      'Sie haben sich mit einem temporären Passwort angemeldet. Wählen Sie ein neues (mindestens 10 Zeichen), um Ihren Shop zu öffnen.';
 
   @override
   String get npCurrent => 'Temporäres Passwort';
@@ -186,7 +190,8 @@ class SellerLocalizationsDe extends SellerLocalizations {
   }
 
   @override
-  String get termsCheck => 'Ich habe die Verkäuferbedingungen und die Datenschutzerklärung gelesen und akzeptiere sie, und ich bestätige, dass ich nur legale, sichere und echte Produkte verkaufe.';
+  String get termsCheck =>
+      'Ich habe die Verkäuferbedingungen und die Datenschutzerklärung gelesen und akzeptiere sie, und ich bestätige, dass ich nur legale, sichere und echte Produkte verkaufe.';
 
   @override
   String get termsRead => 'Verkäuferbedingungen lesen';
@@ -204,13 +209,15 @@ class SellerLocalizationsDe extends SellerLocalizations {
   String get verifyReviewTitle => 'Ihr Antrag wird geprüft';
 
   @override
-  String get verifyReviewBody => 'Kinan prüft Ihre Angaben und Dokumente, in der Regel innerhalb von 1–2 Werktagen. Wir schreiben Ihnen, und Sie können Produkte hinzufügen, sobald Ihr Shop genehmigt ist.';
+  String get verifyReviewBody =>
+      'Kinan prüft Ihre Angaben und Dokumente, in der Regel innerhalb von 1–2 Werktagen. Wir schreiben Ihnen, und Sie können Produkte hinzufügen, sobald Ihr Shop genehmigt ist.';
 
   @override
   String get verifyTitle => 'Bestätigen Sie Ihre Identität';
 
   @override
-  String get verifyBody => 'Damit Kinan für Kunden sicher bleibt, bestätigt jeder Verkäufer vor der Shop-Eröffnung seine Identität. Das dauert etwa 3 Minuten.';
+  String get verifyBody =>
+      'Damit Kinan für Kunden sicher bleibt, bestätigt jeder Verkäufer vor der Shop-Eröffnung seine Identität. Das dauert etwa 3 Minuten.';
 
   @override
   String get verifyRejected => 'Bitte korrigieren Sie Ihren Antrag';
@@ -225,7 +232,8 @@ class SellerLocalizationsDe extends SellerLocalizations {
   String get bannerPaused => 'Ihr Shop ist pausiert';
 
   @override
-  String get bannerPausedBody => 'Kinan hat Ihren Shop vorerst abgeschaltet: Ihre Produkte sind für Käufer nicht sichtbar. Ihre Bestellungen und Einnahmen sind sicher. Wenden Sie sich an den Kinan-Support, um ihn wieder einzuschalten.';
+  String get bannerPausedBody =>
+      'Kinan hat Ihren Shop vorerst abgeschaltet: Ihre Produkte sind für Käufer nicht sichtbar. Ihre Bestellungen und Einnahmen sind sicher. Wenden Sie sich an den Kinan-Support, um ihn wieder einzuschalten.';
 
   @override
   String get bannerSuspended => 'Ihr Shop ist gesperrt';
@@ -356,7 +364,8 @@ class SellerLocalizationsDe extends SellerLocalizations {
   String get productPaused => 'Produkt pausiert';
 
   @override
-  String get removeConfirm => 'Dieses Produkt aus Ihrem Shop entfernen? Käufer sehen es nicht mehr; frühere Bestellungen bleiben unberührt.';
+  String get removeConfirm =>
+      'Dieses Produkt aus Ihrem Shop entfernen? Käufer sehen es nicht mehr; frühere Bestellungen bleiben unberührt.';
 
   @override
   String get removed => 'Produkt entfernt';
@@ -374,10 +383,8 @@ class SellerLocalizationsDe extends SellerLocalizations {
   String get productsEmptyFiltered => 'Nichts in dieser Liste';
 
   @override
-  String get addOnWeb => 'Produkt auf der Website hinzufügen';
-
-  @override
-  String get productsReviewNote => 'Neue Produkte und Änderungen an Titel, Beschreibung oder Fotos werden von Kinan geprüft, bevor Käufer sie sehen. Preisänderungen gelten sofort.';
+  String get productsReviewNote =>
+      'Neue Produkte und Änderungen an Titel, Beschreibung oder Fotos werden von Kinan geprüft, bevor Käufer sie sehen. Preisänderungen gelten sofort.';
 
   @override
   String get previous => 'Zurück';
@@ -543,7 +550,8 @@ class SellerLocalizationsDe extends SellerLocalizations {
   String get returnPolicy => 'Rückgaberichtlinie';
 
   @override
-  String get returnPolicyNote => 'Wird auf Ihrer Shopseite und bei jedem Produkt angezeigt. Formulieren Sie klar – internationale Rückgaben sind teuer.';
+  String get returnPolicyNote =>
+      'Wird auf Ihrer Shopseite und bei jedem Produkt angezeigt. Formulieren Sie klar – internationale Rückgaben sind teuer.';
 
   @override
   String get defaultMarkup => 'Standardaufschlag auf die Lieferantenkosten (%)';
@@ -613,7 +621,8 @@ class SellerLocalizationsDe extends SellerLocalizations {
   String get removeAllCancelled => 'Alle stornierten aus meiner Liste entfernen';
 
   @override
-  String get removeAllCancelledConfirm => 'Alle stornierten Bestellungen aus Ihrer Liste entfernen? Kinan bewahrt die Unterlagen auf; sie werden hier nur nicht mehr angezeigt.';
+  String get removeAllCancelledConfirm =>
+      'Alle stornierten Bestellungen aus Ihrer Liste entfernen? Kinan bewahrt die Unterlagen auf; sie werden hier nur nicht mehr angezeigt.';
 
   @override
   String removedCount(int count) {
@@ -624,7 +633,8 @@ class SellerLocalizationsDe extends SellerLocalizations {
   String get statementTitle => 'Kontoauszug';
 
   @override
-  String get statementBody => 'Ein PDF mit Ihren Verkäufen, der Kinan-Provision, Erstattungen und Auszahlungen für einen Zeitraum, mit Ihrem Saldo.';
+  String get statementBody =>
+      'Ein PDF mit Ihren Verkäufen, der Kinan-Provision, Erstattungen und Auszahlungen für einen Zeitraum, mit Ihrem Saldo.';
 
   @override
   String get periodThisMonth => 'Dieser Monat';
@@ -720,7 +730,8 @@ class SellerLocalizationsDe extends SellerLocalizations {
   String get pricesUpdated => 'Preise aktualisiert';
 
   @override
-  String get pricesGoLive => 'Preisänderungen gelten sofort. Wenn Sie Titel, Beschreibung oder Fotos ändern, wird das Produkt erneut geprüft.';
+  String get pricesGoLive =>
+      'Preisänderungen gelten sofort. Wenn Sie Titel, Beschreibung oder Fotos ändern, wird das Produkt erneut geprüft.';
 
   @override
   String get refreshCostStock => 'Kosten und Bestand aktualisieren';
@@ -848,7 +859,8 @@ class SellerLocalizationsDe extends SellerLocalizations {
   }
 
   @override
-  String get taobaoShipsWarehouse => 'Geht an das Kinan-Lager in China, wird geprüft und dann mit den anderen Artikeln an den Kunden versandt. Die Kosten sind in CNY (¥).';
+  String get taobaoShipsWarehouse =>
+      'Geht an das Kinan-Lager in China, wird geprüft und dann mit den anderen Artikeln an den Kunden versandt. Die Kosten sind in CNY (¥).';
 
   @override
   String get whereFrom => 'Woher kommt es?';
@@ -905,7 +917,8 @@ class SellerLocalizationsDe extends SellerLocalizations {
   String get optionsAndPrices => 'Optionen und Preise';
 
   @override
-  String get optionsHint => 'Eine Zeile pro Größe oder Farbe. Ihre Kosten sind optional und privat – sie helfen Kinan, Ihre Marge zu prüfen.';
+  String get optionsHint =>
+      'Eine Zeile pro Größe oder Farbe. Ihre Kosten sind optional und privat – sie helfen Kinan, Ihre Marge zu prüfen.';
 
   @override
   String get addOption => '+ Option hinzufügen';
@@ -935,7 +948,8 @@ class SellerLocalizationsDe extends SellerLocalizations {
   String get arabicTitleDescription => 'Titel und Beschreibung auf Arabisch (optional)';
 
   @override
-  String get arabicHint => 'Leer lassen, dann übersetzt Kinan Ihr Produkt automatisch ins Arabische. Für das beste Ergebnis selbst schreiben.';
+  String get arabicHint =>
+      'Leer lassen, dann übersetzt Kinan Ihr Produkt automatisch ins Arabische. Für das beste Ergebnis selbst schreiben.';
 
   @override
   String get arabicTitle => 'Arabischer Titel';
@@ -1088,9 +1102,6 @@ class SellerLocalizationsDe extends SellerLocalizations {
   String get addProduct => 'Produkt hinzufügen';
 
   @override
-  String get importOnWeb => 'Aus einem Lieferantenlink importieren (Website)';
-
-  @override
   String orderCost(String cost) {
     return 'Kosten ¥$cost';
   }
@@ -1125,5 +1136,130 @@ class SellerLocalizationsDe extends SellerLocalizations {
   String get navMore => 'Mehr';
 
   @override
-  String get orderPrivacyNote => 'Nur die Lageradresse – Name und Adresse des Käufers werden Ihnen nie mitgeteilt. Lieferantenpakete gehen an das Lager von Kinan.';
+  String get orderPrivacyNote =>
+      'Nur die Lageradresse – Name und Adresse des Käufers werden Ihnen nie mitgeteilt. Lieferantenpakete gehen an das Lager von Kinan.';
+
+  @override
+  String get addFromLink => 'Über einen Produktlink hinzufügen';
+
+  @override
+  String get productLink => 'Produktlink';
+
+  @override
+  String get linkSuppliers => 'Kinan, Taobao, Tmall, AliExpress, CJdropshipping, Banggood oder die Seite eines anderen Shops.';
+
+  @override
+  String get getProductDetails => 'Produktdaten abrufen';
+
+  @override
+  String get pasteValidLink => 'Füge einen gültigen Produktlink ein.';
+
+  @override
+  String get pasteKinanProductPage => 'Füge den Link einer Produktseite auf kinan.shop ein.';
+
+  @override
+  String get kinanNotForResale => 'Dieses Kinan-Produkt steht nicht zum Wiederverkauf bereit.';
+
+  @override
+  String get supplierImportOff => 'Der Lieferantenimport ist für dieses Konto deaktiviert.';
+
+  @override
+  String get supplierUnavailable => 'Die Verbindung zum Lieferanten ist nicht verfügbar.';
+
+  @override
+  String get alreadyHaveProduct => 'Du hast dieses Produkt bereits — es wird geöffnet';
+
+  @override
+  String get sourcePrice => 'Preis auf der Originalseite';
+
+  @override
+  String get continueManually => 'Weiter mit dem manuellen Formular';
+
+  @override
+  String get searchToAdd => 'Oder nach Produkten zum Hinzufügen suchen';
+
+  @override
+  String get searchToAddHint => 'Suchwörter, z. B. Schreibtischlampe';
+
+  @override
+  String get editBeforePublishing => 'Vor dem Veröffentlichen bearbeiten';
+
+  @override
+  String shipsFromWarehouse(String name) {
+    return 'Versand aus dem Lager $name';
+  }
+
+  @override
+  String get clearTitleHint => 'Schreibe einen klaren englischen Titel. Lieferantentitel sind oft auf Chinesisch und voller Suchwörter.';
+
+  @override
+  String get noSupplierPhotos =>
+      'Dieser Artikel stammt aus dem allgemeinen Katalog des Lieferanten, seine Originalfotos dürfen nicht verwendet werden. Füge eigene Fotos hinzu — ohne sie sehen Käufer das Produkt nicht.';
+
+  @override
+  String get ownPhotoLinks => 'Eigene Fotos (ein https-Link pro Zeile, werden zuerst gezeigt)';
+
+  @override
+  String get ownPhotosConfirm => 'Diese Fotos gehören mir oder ich darf sie verwenden.';
+
+  @override
+  String get confirmPhotoRights => 'Bestätige, dass dir die Fotos gehören, oder entferne sie.';
+
+  @override
+  String get addOwnPhoto => 'Füge mindestens ein eigenes Foto für dieses Produkt hinzu.';
+
+  @override
+  String get marginLabel => 'Marge';
+
+  @override
+  String get uploadSpreadsheet => 'Tabelle hochladen';
+
+  @override
+  String get csvIntro => 'Viele Produkte auf einmal aus Excel oder Google Sheets (als CSV gespeichert).';
+
+  @override
+  String get csvColumns =>
+      'Spalten: title, price, stock, option, cost_cny, category, weight_kg, source_link, image_urls, description. Zeilen mit demselben Titel werden ein Produkt mit Optionen. Lass den Preis leer, um deinen Aufschlag auf cost_cny anzuwenden.';
+
+  @override
+  String get csvTemplate => 'Vorlage herunterladen';
+
+  @override
+  String get csvChoose => 'CSV-Datei auswählen';
+
+  @override
+  String get csvNoRows => 'Keine Zeilen gefunden. Prüfe, ob die erste Zeile die Spaltennamen enthält.';
+
+  @override
+  String csvTooMany(String max) {
+    return 'Bis zu $max Zeilen auf einmal. Teile die Datei auf und lade die Teile einzeln hoch.';
+  }
+
+  @override
+  String get csvNotText =>
+      'Diese Datei kann nicht gelesen werden. Speichere die Tabelle als CSV (UTF-8) mit höchstens 2 MB und wähle sie erneut.';
+
+  @override
+  String csvFound(String name, String rows, String products) {
+    return '$name: Zeilen: $rows, Produkte: $products';
+  }
+
+  @override
+  String get csvUnsure =>
+      'Es kam keine Antwort, einige Produkte wurden vielleicht schon hinzugefügt. Prüfe deine Produkte, bevor du die Datei erneut hochlädst.';
+
+  @override
+  String csvCreated(String count) {
+    return 'Zur Prüfung gesendete Produkte: $count';
+  }
+
+  @override
+  String csvFailed(String count) {
+    return 'Produkte mit Problemen: $count';
+  }
+
+  @override
+  String csvRow(String row, String title, String error) {
+    return 'Zeile $row, $title: $error';
+  }
 }

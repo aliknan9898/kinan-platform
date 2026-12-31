@@ -96,6 +96,10 @@ final productReviewsProvider = FutureProvider.autoDispose.family<ProductReviews,
   (ref, id) => ref.watch(catalogRepositoryProvider).reviews(id),
 );
 
+final productQuestionsProvider = FutureProvider.autoDispose.family<List<ProductQuestion>, String>(
+  (ref, id) => ref.watch(catalogRepositoryProvider).questions(id),
+);
+
 /// Delivery window of a product to the chosen country; null before a country is chosen.
 final deliveryEstimateProvider = FutureProvider.autoDispose.family<DeliveryWindow?, String>((ref, id) async {
   final country = ref.watch(deviceCountryProvider);

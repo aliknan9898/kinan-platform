@@ -26,7 +26,7 @@ class BookingRequest {
   const BookingRequest({
     required this.quoteId,
     required this.optionId,
-    required this.sender,
+    this.sender,
     required this.receiver,
     required this.acceptTerms,
     required this.noProhibited,
@@ -37,7 +37,9 @@ class BookingRequest {
   });
   final String quoteId;
   final String optionId;
-  final Person sender;
+
+  /// Null for a parcel from our storage: the sender is our warehouse.
+  final Person? sender;
   final Person receiver;
   final bool acceptTerms;
   final bool noProhibited;
@@ -51,7 +53,7 @@ class BookingRequest {
     'lang': language,
     'quote_id': quoteId,
     'option_id': optionId,
-    'sender': sender.toJson(),
+    'sender': ?sender?.toJson(),
     'receiver': receiver.toJson(),
     'accept_terms': acceptTerms,
     'no_prohibited': noProhibited,
@@ -96,6 +98,7 @@ class Booking {
     this.events = const [],
     this.trackStage,
     this.terms = const ShipTerms(),
+    this.cancelRequested = false,
   });
   final String ref;
   final String status;
@@ -124,6 +127,13 @@ class Booking {
   /// The carrier's tracking stage (`track.stage`: `pre_transit`, `in_transit`, `delivered`, `problem`, `unknown`).
   final String? trackStage;
   final ShipTerms terms;
+
+  /// The customer asked to cancel a paid booking; our team refunds it.
+  final bool cancelRequested;
+
+  /// Before the carrier is booked, as on the website. The server decides.
+  bool get canCancel =>
+      !cancelRequested && trackingNumbers.isEmpty && trackingUrl == null && const {'pending_payment', 'paid', 'attention'}.contains(status);
 
   /// The carrier has the parcel: delivered, a carrier stage on the way, or a first scan on a booked parcel.
   bool get handedToCarrier =>
@@ -172,6 +182,7 @@ abstract interface class BookingsRepository {
   Future<(Booking, String)> create(BookingRequest request);
   Future<Booking> view(String ref, String token);
   Future<Booking> demoPay(String ref, String token);
+  Future<Booking> cancel(String ref, String token);
   Future<ShipDocument> label(String ref, String token);
   Future<ShipDocument> invoice(String ref, String token, String language);
 }

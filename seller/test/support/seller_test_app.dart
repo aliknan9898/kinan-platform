@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kinan_seller/app.dart';
 import 'package:kinan_seller/features/auth/data/google_sign_in_links.dart';
 import 'package:kinan_seller/features/auth/seller_auth_module.dart';
+import 'package:kinan_seller/core/csv_files.dart';
 import 'package:kinan_seller/core/pdf_share.dart';
 import 'package:kinan_core/core/config/app_config.dart';
 import 'package:kinan_core/core/di/providers.dart';
@@ -54,6 +55,8 @@ class SellerTestApp {
           external.add(url);
           return true;
         }),
+        csvPickerProvider.overrideWithValue(() async => csvFile),
+        csvSharerProvider.overrideWithValue((text, name, _) async => shared.add((name, text.length))),
         pdfSharerProvider.overrideWithValue((bytes, name, _) async {
           if (String.fromCharCodes(bytes.take(5)) != '%PDF-') throw const NotAPdf();
           shared.add((name, bytes.length));
@@ -81,6 +84,9 @@ class SellerTestApp {
   late final ProviderContainer container;
 
   final links = FakeSignInLinks();
+
+  /// The file the phone's picker returns; null: closed without a choice.
+  ({String name, List<int> bytes})? csvFile;
 
   /// Pages opened outside the app (Google's sign-in).
   final external = <Uri>[];

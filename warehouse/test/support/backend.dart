@@ -67,6 +67,15 @@ Map<String, Object?> receiveAnswer({
   },
 };
 
+Map<String, Object?> stored(String id, String tracking, [Map<String, Object?> more = const {}]) => {
+  'id': id,
+  'tracking': tracking,
+  'weight_g': 500,
+  'location': 'S-1',
+  'combined': 0,
+  ...more,
+};
+
 /// A small warehouse behind the fake adapter. Change the fields to change what it answers.
 class Warehouse {
   Map<String, Object?> user = staff;
@@ -83,9 +92,85 @@ class Warehouse {
       {'key': 'other', 'label': 'Other'},
     ],
   };
+
+  /// Kinan's warehouses, as `GET /api/warehouse/addresses` answers.
+  Map<String, Object?> addresses = {'warehouses': <Object>[], 'pending': <Object>[]};
   final overview = <String, Object?>{
     'counts': {'expected': 1, 'in_stock': 3, 'qc_failed': 1, 'unmatched': 1, 'ready_orders': 1, 'in_transit': 1},
     'by_location': <Object>[],
+    'repack_required': false,
+    'packaging': {
+      'bag': {'name': 'Bag 25 × 35 cm', 'length_cm': 35, 'width_cm': 25},
+      'box_s': {'name': 'Box 30 × 20 × 10 cm', 'length_cm': 30, 'width_cm': 20, 'height_cm': 10},
+      'other': {'name': 'Other size'},
+    },
+    'storage': [
+      {
+        'id': 'u1:cn',
+        'recipient': 'Rob Vella',
+        'kinan_id': 'KN1234',
+        'warehouse_name': 'Guangzhou',
+        'parcels': [
+          stored('s1', 'ST001'),
+          stored('s2', 'ST002', {'size': '30 × 20 × 10 cm', 'packaging': 'Box 30 × 20 × 10 cm', 'combined': 3}),
+          stored('s3', 'ST003', {
+            'booking': {
+              'ref': 'KS-1',
+              'status': 'booked',
+              'carrier': 'DHL Express',
+              'to': 'Valletta, MT',
+              'incoterm': 'DAP',
+              'tracking': 'DHL321',
+              'label': true,
+            },
+          }),
+          stored('s4', 'ST004', {
+            'booking': {'ref': 'KS-2', 'status': 'pending_payment', 'label': false},
+          }),
+          stored('s5', 'ST005', {
+            'care': {'ref': 'PC-1', 'service_label': 'Photo inspection', 'status': 'paid'},
+          }),
+        ],
+      },
+    ],
+    'services': [
+      {
+        'id': 'job1',
+        'ref': 'PC-1',
+        'service': 'inspection',
+        'service_label': 'Photo inspection',
+        'status': 'problem',
+        'recipient': 'Rob Vella',
+        'kinan_id': 'KN1234',
+        'parcels': [stored('s5', 'ST005')],
+        'note': 'Check the lid',
+        'problem': 'The photo is dark',
+        'photos': 2,
+        'cancel_requested': false,
+      },
+      {
+        'id': 'job2',
+        'ref': 'PC-2',
+        'service': 'combine',
+        'service_label': 'Combine into one box',
+        'status': 'paid',
+        'recipient': 'Ana Borg',
+        'parcels': [stored('s6', 'ST006'), stored('s7', 'ST007')],
+        'photos': 0,
+        'cancel_requested': false,
+      },
+      {
+        'id': 'job3',
+        'ref': 'PC-3',
+        'service': 'combine',
+        'service_label': 'Combine into one box',
+        'status': 'paid',
+        'recipient': 'Ivo Zahra',
+        'parcels': [stored('s8', 'ST008')],
+        'photos': 0,
+        'cancel_requested': true,
+      },
+    ],
     'expected': [
       parcel('p1', 'SF100200300', 'expected', {'carrier': 'SF Express'}),
     ],
@@ -139,6 +224,7 @@ class Warehouse {
       ('POST', 'auth/logout') => json(200, {'ok': true}),
       ('GET', 'me') => json(200, {'user': user}),
       ('GET', 'warehouse/overview') => json(200, overview),
+      ('GET', 'warehouse/addresses') => json(200, addresses),
       ('GET', 'warehouse/couriers') => json(200, couriers),
       ('POST', 'warehouse/receive') => json(200, receive),
       ('POST', 'warehouse/orders/mko_order0001/rates') => json(200, {
@@ -181,7 +267,7 @@ class Warehouse {
           'location': ['https://labels.example.test/1.pdf'],
         },
       ),
-      ('GET', 'warehouse/shipments/shp_2/label') => ResponseBody.fromString(
+      ('GET', 'warehouse/shipments/shp_2/label' || 'warehouse/storage/s3/label') => ResponseBody.fromString(
         '%PDF-1.4 test',
         200,
         headers: {

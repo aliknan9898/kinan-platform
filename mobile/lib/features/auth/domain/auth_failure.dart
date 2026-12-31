@@ -15,6 +15,9 @@ enum AuthFailureKind {
 
   /// Re-authentication returned a DIFFERENT account than the one signed in (account deletion safety check).
   accountMismatch,
+
+  /// The server asks for the code sent to the new account's e-mail address (`SIGNUP_EMAIL_CODE` on the server).
+  emailCodeRequired,
   server,
 }
 

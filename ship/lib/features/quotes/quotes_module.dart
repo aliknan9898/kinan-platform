@@ -26,6 +26,12 @@ class ShipClosed extends ShipAccess {
   const ShipClosed();
 }
 
+/// KINAN's warehouses for this account. The form works without them, so a failure is not tried again on its own.
+final shipWarehousesProvider = FutureProvider.autoDispose<List<ShipWarehouse>>((ref) async {
+  final user = ref.watch(staffAccountProvider.select((a) => a.value?.user.id));
+  return user == null ? const [] : ref.watch(quotesRepositoryProvider).warehouses();
+}, retry: (_, _) => null);
+
 final shipAccessProvider = FutureProvider<ShipAccess>((ref) async {
   ref.watch(staffAccountProvider.select((a) => a.value?.user.id));
   try {

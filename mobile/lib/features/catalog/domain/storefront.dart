@@ -235,6 +235,15 @@ class Review {
   final DateTime? at;
 }
 
+class ProductQuestion {
+  const ProductQuestion({required this.question, this.answer, this.byAssistant = false});
+  final String question;
+
+  /// Null while it waits for an answer.
+  final String? answer;
+  final bool byAssistant;
+}
+
 class ProductReviews {
   const ProductReviews({this.average, this.count = 0, this.reviews = const []});
   final double? average;

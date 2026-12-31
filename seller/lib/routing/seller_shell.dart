@@ -2,6 +2,7 @@
 // Proprietary and confidential. See LICENSE.
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:kinan_core/core/notifications/notifications_bell.dart';
 import 'package:kinan_core/core/theme/app_colors.dart';
 import 'package:kinan_core/core/theme/app_theme.dart';
 import 'package:kinan_core/core/ui/kinan_icons.dart';
@@ -43,6 +44,17 @@ class SellerShell extends ConsumerWidget {
             color: k.jadeText,
             tooltip: t.openKinanShop,
             onPressed: () => ref.read(openSitePageProvider)('/shop'),
+          ),
+          KNotificationsBell(
+            app: 'seller',
+            onOpen: (_, url) {
+              final tab = sellerTabOf(url);
+              if (tab != null) {
+                ref.read(sellerTabProvider.notifier).show(tab);
+              } else {
+                ref.read(openSitePageProvider)(url);
+              }
+            },
           ),
           if (shop != null)
             Padding(

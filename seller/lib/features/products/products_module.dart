@@ -3,7 +3,6 @@
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kinan_core/core/di/providers.dart';
-import 'package:kinan_device/site_links.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/seller_localizations.dart';
@@ -11,9 +10,13 @@ import '../catalog/catalog_module.dart';
 
 import 'data/manual_product_repository_impl.dart';
 import 'data/seller_products_repository_impl.dart';
+import 'data/supplier_import_repository_impl.dart';
 import 'domain/manual_product.dart';
 import 'domain/product_prices.dart';
 import 'domain/seller_product.dart';
+import 'domain/supplier_import.dart';
+import 'presentation/bulk_upload_screen.dart';
+import 'presentation/link_import_screen.dart';
 import 'presentation/manual_product_screen.dart';
 
 final sellerProductsRepositoryProvider = Provider<SellerProductsRepository>(
@@ -33,6 +36,10 @@ final manualProductRepositoryProvider = Provider<ManualProductRepository>(
   (ref) => ManualProductRepositoryImpl(ref.watch(kinanApiClientProvider)),
 );
 
+final supplierImportRepositoryProvider = Provider<SupplierImportRepository>(
+  (ref) => SupplierImportRepositoryImpl(ref.watch(kinanApiClientProvider)),
+);
+
 /// The manual form's data: the categories and currency, plus the product when editing one.
 final manualFormProvider = FutureProvider.autoDispose.family<(ManualFormConfig, ManualProduct), String?>((ref, id) async {
   final repo = ref.watch(manualProductRepositoryProvider);
@@ -41,9 +48,8 @@ final manualFormProvider = FutureProvider.autoDispose.family<(ManualFormConfig, 
   return (config, product);
 });
 
-/// Website "Add product" (`#/add`): the Kinan catalogue and the manual form in the app; importing from a supplier link
-/// stays on the website (it needs the supplier connections).
-Future<void> openAddProduct(BuildContext context, WidgetRef ref) async {
+/// Website "Add product" (`#/add`): a pasted link, the Kinan catalogue, the manual form or a spreadsheet.
+Future<void> openAddProduct(BuildContext context) async {
   final t = SellerLocalizations.of(context);
   final navigator = Navigator.of(context);
   final choice = await showModalBottomSheet<int>(
@@ -53,6 +59,12 @@ Future<void> openAddProduct(BuildContext context, WidgetRef ref) async {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
+          ListTile(
+            key: const Key('add.link'),
+            leading: const Icon(Icons.link),
+            title: Text(t.addFromLink),
+            onTap: () => Navigator.pop(c, 3),
+          ),
           ListTile(
             key: const Key('add.catalog'),
             leading: const Icon(Icons.storefront_outlined),
@@ -66,9 +78,9 @@ Future<void> openAddProduct(BuildContext context, WidgetRef ref) async {
             onTap: () => Navigator.pop(c, 1),
           ),
           ListTile(
-            key: const Key('add.web'),
-            leading: const Icon(Icons.link),
-            title: Text(t.importOnWeb),
+            key: const Key('add.csv'),
+            leading: const Icon(Icons.upload_file_outlined),
+            title: Text(t.uploadSpreadsheet),
             onTap: () => Navigator.pop(c, 2),
           ),
         ],
@@ -81,6 +93,8 @@ Future<void> openAddProduct(BuildContext context, WidgetRef ref) async {
     case 1:
       await navigator.push(MaterialPageRoute<bool>(builder: (_) => const ManualProductScreen()));
     case 2:
-      await ref.read(openSitePageProvider)('/seller#/add');
+      await navigator.push(MaterialPageRoute<void>(builder: (_) => const BulkUploadScreen()));
+    case 3:
+      await navigator.push(MaterialPageRoute<void>(builder: (_) => const LinkImportScreen()));
   }
 }

@@ -147,7 +147,8 @@ class WarehouseLocalizationsIt extends WarehouseLocalizations {
   String get receive => 'Ricevi';
 
   @override
-  String get receiveNote => 'La merce si considera legalmente consegnata una volta firmata qui. Dopo l’uscita da questo magazzino non può più essere resa al venditore originale, quindi controllala prima di imballarla.';
+  String get receiveNote =>
+      'La merce si considera legalmente consegnata una volta firmata qui. Dopo l’uscita da questo magazzino non può più essere resa al venditore originale, quindi controllala prima di imballarla.';
 
   @override
   String get trackingRequired => 'Inserisci o scansiona il numero di tracciamento';
@@ -472,7 +473,8 @@ class WarehouseLocalizationsIt extends WarehouseLocalizations {
   }
 
   @override
-  String get labelUnsure => 'Il corriere non ha risposto in tempo. L’etichetta potrebbe essere già prenotata: controlla l’elenco Spedizioni prima di riprovare.';
+  String get labelUnsure =>
+      'Il corriere non ha risposto in tempo. L’etichetta potrebbe essere già prenotata: controlla l’elenco Spedizioni prima di riprovare.';
 
   @override
   String get shippedDone => 'Spedito ✓';
@@ -507,11 +509,186 @@ class WarehouseLocalizationsIt extends WarehouseLocalizations {
   String get pointCamera => 'Punta la fotocamera sul codice a barre del pacco.';
 
   @override
-  String get cameraRefused => 'L’accesso alla fotocamera è stato negato. Consentilo per Kinan Warehouse nelle impostazioni del telefono o scrivi il numero.';
+  String get cameraRefused =>
+      'L’accesso alla fotocamera è stato negato. Consentilo per Kinan Warehouse nelle impostazioni del telefono o scrivi il numero.';
 
   @override
   String get cameraError => 'Impossibile avviare la fotocamera. Scrivi il numero o usa un lettore Bluetooth.';
 
   @override
   String get torch => 'Chiaro';
+
+  @override
+  String get customerStorage => 'Deposito clienti';
+
+  @override
+  String get customerServices => 'Servizi clienti';
+
+  @override
+  String get noStorage => 'Nessun pacco di clienti in deposito';
+
+  @override
+  String get noServices => 'Nessun servizio da svolgere';
+
+  @override
+  String get bookedKinanShip => 'Prenotato con Kinan Ship';
+
+  @override
+  String get toMeasure => 'Da misurare';
+
+  @override
+  String get toDo => 'Da fare';
+
+  @override
+  String get waitingCustomer => 'In attesa del cliente';
+
+  @override
+  String get customerProblem => 'Il cliente ha segnalato un problema';
+
+  @override
+  String get combineBox => 'Unisci in una sola scatola';
+
+  @override
+  String get photoInspection => 'Controllo con foto';
+
+  @override
+  String get combineAsk => 'Unire i pacchi scelti in una sola scatola? Qui non si può annullare.';
+
+  @override
+  String get combineDoneAsk => 'Tutti questi pacchi sono ora in una sola scatola? Qui non si può annullare.';
+
+  @override
+  String get chooseTwo => 'Scegli almeno 2 pacchi';
+
+  @override
+  String get boxWeight => 'Peso della scatola (g)';
+
+  @override
+  String get measure => 'Misura';
+
+  @override
+  String get saveSize => 'Salva misure';
+
+  @override
+  String get sizeInvalid => 'Ogni lato deve essere maggiore di 0 e fino a 270 cm';
+
+  @override
+  String get lengthCm => 'Lunghezza (cm)';
+
+  @override
+  String get widthCm => 'Larghezza (cm)';
+
+  @override
+  String get heightCm => 'Altezza (cm)';
+
+  @override
+  String get kinanPackaging => 'Imballaggio KINAN';
+
+  @override
+  String get kinanPackagingOptional => 'Imballaggio KINAN (facoltativo)';
+
+  @override
+  String get packagingRequired => 'Reimballa questo pacco con l’imballaggio Kinan, poi scegli la misura';
+
+  @override
+  String get choose => 'Scegli';
+
+  @override
+  String get box => 'Scatola';
+
+  @override
+  String get bag => 'Busta';
+
+  @override
+  String get otherSize => 'Altra misura';
+
+  @override
+  String get markSent => 'Segna come spedito';
+
+  @override
+  String get handed => 'Consegnato al corriere';
+
+  @override
+  String get handedAsk => 'Il corriere ha preso questo pacco con l’etichetta?';
+
+  @override
+  String get shipReady => 'Metti l’etichetta sul pacco e consegnalo al corriere';
+
+  @override
+  String get shipUnpaid => 'In attesa del pagamento del cliente';
+
+  @override
+  String get shipPaid => 'Pagato. Preparalo; l’ufficio prenota il corriere';
+
+  @override
+  String get shipChecking => 'Attendi: l’ufficio sta controllando questa prenotazione';
+
+  @override
+  String get customerNote => 'Nota del cliente';
+
+  @override
+  String get cancelAsked => 'Il cliente ha chiesto di annullare. Attendi l’ufficio';
+
+  @override
+  String photoN(String n) {
+    return 'Foto $n';
+  }
+
+  @override
+  String get maxPhotosSix => 'Fino a 6 foto';
+
+  @override
+  String get importDuty => 'Dazi di importazione';
+
+  @override
+  String get dutyWho => 'Chi paga dazi e tasse di importazione?';
+
+  @override
+  String get dutyHint => 'Dipende dal corriere e dal servizio. Il cliente lo vede nell’ordine.';
+
+  @override
+  String get dutyUnsure => 'Non sicuro';
+
+  @override
+  String get dutyKinan => 'Paga Kinan';
+
+  @override
+  String get dutyCustomer => 'Paga il cliente';
+
+  @override
+  String get dutyAsk => 'Il cliente leggerà «Niente da pagare alla consegna». Il corriere ha confermato che Kinan paga dazi e tasse?';
+
+  @override
+  String get ddpUnconfirmed => 'DDP richiesto, non confermato dal corriere';
+
+  @override
+  String get labelBought => 'Un’etichetta è stata acquistata, ma l’ordine non è stato segnato come spedito';
+
+  @override
+  String get labelBuying => 'Un’etichetta per questo ordine è già in creazione. Attendi un momento e aggiorna.';
+
+  @override
+  String get labelUnclear => 'L’ultimo acquisto di etichetta non ha avuto una risposta chiara';
+
+  @override
+  String get labelLook =>
+      'Cerca questa spedizione sul sito del corriere. Se è prenotata, inserisci sotto il numero di tracciamento. Altrimenti tocca il pulsante.';
+
+  @override
+  String get nothingBooked => 'Nessuna prenotazione';
+
+  @override
+  String get nothingBookedAsk => 'Hai controllato sul sito del corriere che non ci sia nulla di prenotato per questo ordine?';
+
+  @override
+  String get ourWarehouses => 'I nostri magazzini';
+
+  @override
+  String get warehouse => 'Magazzino';
+
+  @override
+  String get notSet => 'Non impostato';
+
+  @override
+  String get noAddressYet => 'Indirizzo non ancora aggiunto: non inviare pacchi qui';
 }

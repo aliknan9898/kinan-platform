@@ -64,7 +64,8 @@ class SellerLocalizationsFr extends SellerLocalizations {
   String get pickPage => 'Sélectionner la page';
 
   @override
-  String get bulkWarning => 'Retirer les produits sélectionnés ? Les acheteurs ne les verront plus. Les commandes passées ne changent pas. Les annonces eBay liées peuvent aussi prendre fin.';
+  String get bulkWarning =>
+      'Retirer les produits sélectionnés ? Les acheteurs ne les verront plus. Les commandes passées ne changent pas. Les annonces eBay liées peuvent aussi prendre fin.';
 
   @override
   String get supplierNotice => 'Connectez votre compte fournisseur';
@@ -124,7 +125,8 @@ class SellerLocalizationsFr extends SellerLocalizations {
   String get signInTitle => 'Connectez-vous pour vendre sur Kinan';
 
   @override
-  String get signInHint => 'Vous achetez déjà sur Kinan ? Vous pouvez utiliser le même e-mail ou Gmail ; votre boutique est un compte distinct.';
+  String get signInHint =>
+      'Vous achetez déjà sur Kinan ? Vous pouvez utiliser le même e-mail ou Gmail ; votre boutique est un compte distinct.';
 
   @override
   String get email => 'E-mail';
@@ -142,7 +144,8 @@ class SellerLocalizationsFr extends SellerLocalizations {
   String get openShop => 'Ouvrir une boutique';
 
   @override
-  String get openShopHint => 'Les nouvelles boutiques s’ouvrent sur le site : Kinan vérifie chaque nouveau vendeur avant toute publication.';
+  String get openShopHint =>
+      'Les nouvelles boutiques s’ouvrent sur le site : Kinan vérifie chaque nouveau vendeur avant toute publication.';
 
   @override
   String get notSeller => 'Ce n’est pas un compte vendeur. Les clients achètent dans la boutique Kinan.';
@@ -154,7 +157,8 @@ class SellerLocalizationsFr extends SellerLocalizations {
   String get npTitle => 'Choisissez votre mot de passe';
 
   @override
-  String get npBody => 'Vous vous êtes connecté avec un mot de passe temporaire. Choisissez-en un nouveau (au moins 10 caractères) pour ouvrir votre boutique.';
+  String get npBody =>
+      'Vous vous êtes connecté avec un mot de passe temporaire. Choisissez-en un nouveau (au moins 10 caractères) pour ouvrir votre boutique.';
 
   @override
   String get npCurrent => 'Mot de passe temporaire';
@@ -186,7 +190,8 @@ class SellerLocalizationsFr extends SellerLocalizations {
   }
 
   @override
-  String get termsCheck => 'J’ai lu et j’accepte les Conditions vendeur et la Politique de confidentialité, et je confirme que je ne vendrai que des produits légaux, sûrs et authentiques.';
+  String get termsCheck =>
+      'J’ai lu et j’accepte les Conditions vendeur et la Politique de confidentialité, et je confirme que je ne vendrai que des produits légaux, sûrs et authentiques.';
 
   @override
   String get termsRead => 'Lire les Conditions vendeur';
@@ -204,13 +209,15 @@ class SellerLocalizationsFr extends SellerLocalizations {
   String get verifyReviewTitle => 'Votre demande est en cours d’examen';
 
   @override
-  String get verifyReviewBody => 'Kinan vérifie vos informations et documents, en général sous 1 à 2 jours ouvrés. Nous vous écrirons et vous pourrez ajouter des produits dès que votre boutique sera approuvée.';
+  String get verifyReviewBody =>
+      'Kinan vérifie vos informations et documents, en général sous 1 à 2 jours ouvrés. Nous vous écrirons et vous pourrez ajouter des produits dès que votre boutique sera approuvée.';
 
   @override
   String get verifyTitle => 'Confirmez votre identité';
 
   @override
-  String get verifyBody => 'Pour la sécurité des clients, chaque vendeur confirme son identité avant d’ouvrir une boutique. Cela prend environ 3 minutes.';
+  String get verifyBody =>
+      'Pour la sécurité des clients, chaque vendeur confirme son identité avant d’ouvrir une boutique. Cela prend environ 3 minutes.';
 
   @override
   String get verifyRejected => 'Veuillez corriger votre demande';
@@ -225,7 +232,8 @@ class SellerLocalizationsFr extends SellerLocalizations {
   String get bannerPaused => 'Votre boutique est en pause';
 
   @override
-  String get bannerPausedBody => 'Kinan a désactivé votre boutique pour le moment : vos produits sont masqués aux acheteurs. Vos commandes et revenus sont en sécurité. Contactez l’assistance Kinan pour la réactiver.';
+  String get bannerPausedBody =>
+      'Kinan a désactivé votre boutique pour le moment : vos produits sont masqués aux acheteurs. Vos commandes et revenus sont en sécurité. Contactez l’assistance Kinan pour la réactiver.';
 
   @override
   String get bannerSuspended => 'Votre boutique est suspendue';
@@ -356,7 +364,8 @@ class SellerLocalizationsFr extends SellerLocalizations {
   String get productPaused => 'Produit mis en pause';
 
   @override
-  String get removeConfirm => 'Retirer ce produit de votre boutique ? Les acheteurs ne le verront plus ; les commandes passées ne changent pas.';
+  String get removeConfirm =>
+      'Retirer ce produit de votre boutique ? Les acheteurs ne le verront plus ; les commandes passées ne changent pas.';
 
   @override
   String get removed => 'Produit retiré';
@@ -374,10 +383,8 @@ class SellerLocalizationsFr extends SellerLocalizations {
   String get productsEmptyFiltered => 'Rien dans cette liste';
 
   @override
-  String get addOnWeb => 'Ajouter un produit sur le site';
-
-  @override
-  String get productsReviewNote => 'Les nouveaux produits et les changements de titre, description ou photos sont vérifiés par Kinan avant d’être visibles. Les changements de prix sont immédiats.';
+  String get productsReviewNote =>
+      'Les nouveaux produits et les changements de titre, description ou photos sont vérifiés par Kinan avant d’être visibles. Les changements de prix sont immédiats.';
 
   @override
   String get previous => 'Précédent';
@@ -543,7 +550,8 @@ class SellerLocalizationsFr extends SellerLocalizations {
   String get returnPolicy => 'Politique de retour';
 
   @override
-  String get returnPolicyNote => 'Affiché sur la page de votre boutique et sur chaque produit. Restez clair : les retours internationaux coûtent cher.';
+  String get returnPolicyNote =>
+      'Affiché sur la page de votre boutique et sur chaque produit. Restez clair : les retours internationaux coûtent cher.';
 
   @override
   String get defaultMarkup => 'Majoration par défaut sur le coût fournisseur (%)';
@@ -613,7 +621,8 @@ class SellerLocalizationsFr extends SellerLocalizations {
   String get removeAllCancelled => 'Retirer toutes les commandes annulées de ma liste';
 
   @override
-  String get removeAllCancelledConfirm => 'Retirer toutes les commandes annulées de votre liste ? Kinan conserve ses données ; elles ne s’afficheront simplement plus ici.';
+  String get removeAllCancelledConfirm =>
+      'Retirer toutes les commandes annulées de votre liste ? Kinan conserve ses données ; elles ne s’afficheront simplement plus ici.';
 
   @override
   String removedCount(int count) {
@@ -624,7 +633,8 @@ class SellerLocalizationsFr extends SellerLocalizations {
   String get statementTitle => 'Relevé de compte';
 
   @override
-  String get statementBody => 'Un PDF de vos ventes, de la commission Kinan, des remboursements et des retraits sur une période, avec votre solde.';
+  String get statementBody =>
+      'Un PDF de vos ventes, de la commission Kinan, des remboursements et des retraits sur une période, avec votre solde.';
 
   @override
   String get periodThisMonth => 'Ce mois-ci';
@@ -720,7 +730,8 @@ class SellerLocalizationsFr extends SellerLocalizations {
   String get pricesUpdated => 'Prix mis à jour';
 
   @override
-  String get pricesGoLive => 'Les changements de prix sont immédiats. Modifier le titre, la description ou les photos renvoie le produit en vérification.';
+  String get pricesGoLive =>
+      'Les changements de prix sont immédiats. Modifier le titre, la description ou les photos renvoie le produit en vérification.';
 
   @override
   String get refreshCostStock => 'Actualiser le coût et le stock';
@@ -848,7 +859,8 @@ class SellerLocalizationsFr extends SellerLocalizations {
   }
 
   @override
-  String get taobaoShipsWarehouse => 'Expédié à l’entrepôt Kinan en Chine, contrôlé, puis envoyé au client avec ses autres articles. Le coût est en CNY (¥).';
+  String get taobaoShipsWarehouse =>
+      'Expédié à l’entrepôt Kinan en Chine, contrôlé, puis envoyé au client avec ses autres articles. Le coût est en CNY (¥).';
 
   @override
   String get whereFrom => 'D’où vient-il ?';
@@ -935,7 +947,8 @@ class SellerLocalizationsFr extends SellerLocalizations {
   String get arabicTitleDescription => 'Titre et description en arabe (facultatif)';
 
   @override
-  String get arabicHint => 'Laissez vide et Kinan traduit votre produit en arabe automatiquement. Rédigez-le vous-même pour un meilleur résultat.';
+  String get arabicHint =>
+      'Laissez vide et Kinan traduit votre produit en arabe automatiquement. Rédigez-le vous-même pour un meilleur résultat.';
 
   @override
   String get arabicTitle => 'Titre en arabe';
@@ -1088,9 +1101,6 @@ class SellerLocalizationsFr extends SellerLocalizations {
   String get addProduct => 'Ajouter un produit';
 
   @override
-  String get importOnWeb => 'Importer depuis un lien fournisseur (site)';
-
-  @override
   String orderCost(String cost) {
     return 'coût ¥$cost';
   }
@@ -1125,5 +1135,131 @@ class SellerLocalizationsFr extends SellerLocalizations {
   String get navMore => 'Plus';
 
   @override
-  String get orderPrivacyNote => 'Adresse de l’entrepôt uniquement ; le nom et l’adresse de l’acheteur ne vous sont jamais communiqués. Les colis fournisseurs vont à l’entrepôt de Kinan.';
+  String get orderPrivacyNote =>
+      'Adresse de l’entrepôt uniquement ; le nom et l’adresse de l’acheteur ne vous sont jamais communiqués. Les colis fournisseurs vont à l’entrepôt de Kinan.';
+
+  @override
+  String get addFromLink => 'Ajouter depuis un lien produit';
+
+  @override
+  String get productLink => 'Lien du produit';
+
+  @override
+  String get linkSuppliers => 'Kinan, Taobao, Tmall, AliExpress, CJdropshipping, Banggood ou la page d’une autre boutique.';
+
+  @override
+  String get getProductDetails => 'Obtenir les détails du produit';
+
+  @override
+  String get pasteValidLink => 'Collez un lien de produit valide.';
+
+  @override
+  String get pasteKinanProductPage => 'Collez le lien d’une page produit de kinan.shop.';
+
+  @override
+  String get kinanNotForResale => 'Ce produit Kinan n’est pas disponible à la revente.';
+
+  @override
+  String get supplierImportOff => 'L’import depuis les fournisseurs est désactivé pour ce compte.';
+
+  @override
+  String get supplierUnavailable => 'La connexion au fournisseur est indisponible.';
+
+  @override
+  String get alreadyHaveProduct => 'Vous avez déjà ce produit — ouverture en cours';
+
+  @override
+  String get sourcePrice => 'Prix d’origine';
+
+  @override
+  String get continueManually => 'Continuer avec le formulaire manuel';
+
+  @override
+  String get searchToAdd => 'Ou cherchez des produits à ajouter';
+
+  @override
+  String get searchToAddHint => 'Mots-clés, p. ex. lampe de bureau';
+
+  @override
+  String get editBeforePublishing => 'Modifier avant de publier';
+
+  @override
+  String shipsFromWarehouse(String name) {
+    return 'Expédié depuis l’entrepôt $name';
+  }
+
+  @override
+  String get clearTitleHint =>
+      'Écrivez un titre anglais clair. Les titres des fournisseurs sont souvent en chinois et remplis de mots-clés.';
+
+  @override
+  String get noSupplierPhotos =>
+      'Cet article vient du catalogue général du fournisseur : ses photos d’origine ne peuvent pas être utilisées. Ajoutez vos propres photos, sinon les acheteurs ne verront pas le produit.';
+
+  @override
+  String get ownPhotoLinks => 'Vos propres photos (un lien https par ligne, affichées en premier)';
+
+  @override
+  String get ownPhotosConfirm => 'Ces photos m’appartiennent ou j’ai l’autorisation de les utiliser.';
+
+  @override
+  String get confirmPhotoRights => 'Confirmez que les photos vous appartiennent ou retirez-les.';
+
+  @override
+  String get addOwnPhoto => 'Ajoutez au moins une photo à vous pour ce produit.';
+
+  @override
+  String get marginLabel => 'Marge';
+
+  @override
+  String get uploadSpreadsheet => 'Importer une feuille de calcul';
+
+  @override
+  String get csvIntro => 'Beaucoup de produits à la fois depuis Excel ou Google Sheets (enregistrés en CSV).';
+
+  @override
+  String get csvColumns =>
+      'Colonnes : title, price, stock, option, cost_cny, category, weight_kg, source_link, image_urls, description. Les lignes au même titre forment un seul produit avec des options. Laissez le prix vide pour appliquer votre marge à cost_cny.';
+
+  @override
+  String get csvTemplate => 'Télécharger le modèle';
+
+  @override
+  String get csvChoose => 'Choisir un fichier CSV';
+
+  @override
+  String get csvNoRows => 'Aucune ligne trouvée. Vérifiez que la première ligne contient les noms des colonnes.';
+
+  @override
+  String csvTooMany(String max) {
+    return 'Jusqu’à $max lignes à la fois. Divisez le fichier et importez les parties une par une.';
+  }
+
+  @override
+  String get csvNotText =>
+      'Impossible de lire ce fichier. Enregistrez la feuille en CSV (UTF-8), 2 Mo au maximum, puis choisissez-la à nouveau.';
+
+  @override
+  String csvFound(String name, String rows, String products) {
+    return '$name : lignes : $rows, produits : $products';
+  }
+
+  @override
+  String get csvUnsure =>
+      'Aucune réponse n’est revenue : certains produits ont peut-être été ajoutés. Vérifiez vos produits avant de renvoyer le fichier.';
+
+  @override
+  String csvCreated(String count) {
+    return 'Produits envoyés en vérification : $count';
+  }
+
+  @override
+  String csvFailed(String count) {
+    return 'Produits avec des problèmes : $count';
+  }
+
+  @override
+  String csvRow(String row, String title, String error) {
+    return 'Ligne $row, $title : $error';
+  }
 }

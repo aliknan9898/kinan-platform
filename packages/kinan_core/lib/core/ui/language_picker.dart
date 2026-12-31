@@ -55,7 +55,10 @@ class KLanguagePicker extends ConsumerWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Flexible(
-                  child: Text(label, style: type.body(size: 14, weight: FontWeight.w600, color: on ? k.ink : k.muted, height: 1.2)),
+                  child: Text(
+                    label,
+                    style: type.body(size: 14, weight: FontWeight.w600, color: on ? k.ink : k.muted, height: 1.2),
+                  ),
                 ),
               ],
             ),

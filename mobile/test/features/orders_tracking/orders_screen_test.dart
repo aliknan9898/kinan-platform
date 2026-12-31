@@ -190,6 +190,8 @@ void main() {
       await tester.pumpAndSettle();
     }
 
+    await tap('Ship my stored orders now');
+    expect(app.adapter.to('/api/buyer/ship-stored').single.method, 'POST');
     await tap('Report a delivery problem');
     await tester.enterText(find.byType(TextField).last, 'Late');
     await tester.pumpAndSettle();

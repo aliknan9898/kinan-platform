@@ -87,7 +87,7 @@ void main() {
       await tester.tap(find.byKey(Key(key)));
       await tester.pumpAndSettle();
     }
-    for (final key in ['add.catalog', 'add.manual', 'add.web']) {
+    for (final key in ['add.link', 'add.catalog', 'add.manual', 'add.csv']) {
       expect(find.byKey(Key(key)), findsOneWidget);
     }
     await tester.binding.handlePopRoute();
@@ -488,7 +488,7 @@ void main() {
     expect(find.text('—'), findsOneWidget, reason: 'no conversion without views');
   });
 
-  testWidgets('dashboard "Add product" offers the catalogue, a manual product and the website import', (tester) async {
+  testWidgets('dashboard "Add product" offers the catalogue, a manual product, a link and a spreadsheet', (tester) async {
     final app = SellerTestApp(backend(), session: const AuthTokens(accessToken: 'tok-1'));
     addTearDown(app.dispose);
     await app.pump(tester);
@@ -497,7 +497,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('add.catalog')), findsOneWidget);
     expect(find.byKey(const Key('add.manual')), findsOneWidget);
-    expect(find.byKey(const Key('add.web')), findsOneWidget);
+    expect(find.byKey(const Key('add.link')), findsOneWidget);
+    expect(find.byKey(const Key('add.csv')), findsOneWidget);
   });
 
   testWidgets('the dashboard still works when the numbers cannot be loaded', (tester) async {

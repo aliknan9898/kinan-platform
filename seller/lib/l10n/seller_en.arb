@@ -159,7 +159,6 @@
   "kinanCatalogue": "Kinan catalogue · Kinan ships it",
   "productsEmpty": "No products yet",
   "productsEmptyFiltered": "Nothing in this list",
-  "addOnWeb": "Add product on the website",
   "productsReviewNote": "New products and changes to titles, descriptions or photos are reviewed by Kinan before buyers see them. Price changes go live right away.",
   "previous": "Previous",
   "next": "Next",
@@ -522,7 +521,6 @@
   "slCancelledOnBanggood": "Cancelled on Banggood",
   "slKinanIsHandlingIt": "Kinan is handling it",
   "addProduct": "Add product",
-  "importOnWeb": "Import from a supplier link (website)",
   "orderCost": "cost ¥{cost}",
   "@orderCost": {
     "placeholders": {
@@ -556,5 +554,95 @@
     }
   },
   "navMore": "More",
-  "orderPrivacyNote": "Warehouse address only — the buyer’s name and address are never shared with you. Supplier parcels go to Kinan’s warehouse."
+  "orderPrivacyNote": "Warehouse address only — the buyer’s name and address are never shared with you. Supplier parcels go to Kinan’s warehouse.",
+  "addFromLink": "Add from a product link",
+  "productLink": "Product link",
+  "linkSuppliers": "Kinan, Taobao, Tmall, AliExpress, CJdropshipping, Banggood or another shop’s page.",
+  "getProductDetails": "Get product details",
+  "pasteValidLink": "Paste a valid product link.",
+  "pasteKinanProductPage": "Paste the link of a product page on kinan.shop.",
+  "kinanNotForResale": "This Kinan product is not available for resale.",
+  "supplierImportOff": "Supplier import is disabled for this account.",
+  "supplierUnavailable": "Supplier connection is unavailable.",
+  "alreadyHaveProduct": "You already have this product — opening it",
+  "sourcePrice": "Source price",
+  "continueManually": "Continue to manual review",
+  "searchToAdd": "Or search for products to add",
+  "searchToAddHint": "Keywords, e.g. desk lamp",
+  "editBeforePublishing": "Edit before publishing",
+  "shipsFromWarehouse": "Ships from the {name} warehouse",
+  "@shipsFromWarehouse": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clearTitleHint": "Write a clear English title. Supplier titles are often in Chinese and full of keywords.",
+  "noSupplierPhotos": "This item comes from the supplier’s general catalog, so its original photos can’t be used. Add your own photos — buyers won’t see the product without them.",
+  "ownPhotoLinks": "Your own photos (one https link per line, shown first)",
+  "ownPhotosConfirm": "I own these photos or have permission to use them.",
+  "confirmPhotoRights": "Confirm that you own the photos, or remove them.",
+  "addOwnPhoto": "Add at least one photo of your own for this product.",
+  "marginLabel": "Margin",
+  "uploadSpreadsheet": "Upload a spreadsheet",
+  "csvIntro": "Many products at once from Excel or Google Sheets (saved as CSV).",
+  "csvColumns": "Columns: title, price, stock, option, cost_cny, category, weight_kg, source_link, image_urls, description. Rows with the same title become one product with options. Leave the price empty to use your markup on cost_cny.",
+  "csvTemplate": "Download template",
+  "csvChoose": "Choose CSV file",
+  "csvNoRows": "No rows found. Check that the first line has the column names.",
+  "csvTooMany": "Up to {max} rows at a time. Split the file and upload the parts one by one.",
+  "@csvTooMany": {
+    "placeholders": {
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "csvNotText": "This file can’t be read. Save the sheet as CSV (UTF-8), up to 2 MB, and choose it again.",
+  "csvFound": "{name}: rows: {rows}, products: {products}",
+  "@csvFound": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "rows": {
+        "type": "String"
+      },
+      "products": {
+        "type": "String"
+      }
+    }
+  },
+  "csvUnsure": "No answer came back, so some products may have been added. Check your products before uploading the file again.",
+  "csvCreated": "Products sent for review: {count}",
+  "@csvCreated": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "csvFailed": "Products with problems: {count}",
+  "@csvFailed": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "csvRow": "Row {row}, {title}: {error}",
+  "@csvRow": {
+    "placeholders": {
+      "row": {
+        "type": "String"
+      },
+      "title": {
+        "type": "String"
+      },
+      "error": {
+        "type": "String"
+      }
+    }
+  }
 }

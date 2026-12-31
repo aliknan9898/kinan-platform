@@ -61,7 +61,11 @@ class _SignInPanelState extends ConsumerState<SignInPanel> {
   final _name = TextEditingController();
   final _email = TextEditingController();
   final _password = TextEditingController();
+  final _code = TextEditingController();
   bool _register = false;
+
+  /// The new customer's address that was sent a code; the account is created only with it. Null before that.
+  String? _codeSentTo;
   _Busy _busy = _Busy.none;
   String? _error;
   late final _terms = TapGestureRecognizer()..onTap = () => ref.read(openSitePageProvider)('/terms');
@@ -74,6 +78,7 @@ class _SignInPanelState extends ConsumerState<SignInPanel> {
     _name.dispose();
     _email.dispose();
     _password.dispose();
+    _code.dispose();
     super.dispose();
   }
 
@@ -86,7 +91,7 @@ class _SignInPanelState extends ConsumerState<SignInPanel> {
       await action();
       if (mounted && done != null) showKToast(context, done);
     } catch (e) {
-      if (mounted) setState(() => _error = _text(e, wrongPassword: which == _Busy.email));
+      if (mounted) setState(() => _error = _text(e, wrongPassword: which == _Busy.email && !_register));
     } finally {
       if (mounted) setState(() => _busy = _Busy.none);
     }
@@ -125,13 +130,86 @@ class _SignInPanelState extends ConsumerState<SignInPanel> {
     if (!_form.currentState!.validate()) return;
     final t = AppLocalizations.of(context);
     final auth = ref.read(authControllerProvider);
-    _run(
-      _Busy.email,
-      () => _register
-          ? auth.register(email: _email.text.trim(), password: _password.text, name: _name.text.trim())
-          : auth.signInWithEmail(_email.text.trim(), _password.text),
-      done: _register ? t.welcomeToast : t.signedInToast,
-    );
+    if (_register) {
+      _run(_Busy.email, _createAccount);
+    } else {
+      _run(_Busy.email, () => auth.signInWithEmail(_email.text.trim(), _password.text), done: t.signedInToast);
+    }
+  }
+
+  Future<void> _createAccount() async {
+    final welcome = AppLocalizations.of(context).welcomeToast;
+    final email = _email.text.trim();
+    try {
+      await ref
+          .read(authControllerProvider)
+          .register(email: email, password: _password.text, name: _name.text.trim(), code: _codeSentTo == null ? null : _code.text.trim());
+      if (mounted) showKToast(context, welcome);
+    } on AuthFailure catch (e) {
+      if (e.kind != AuthFailureKind.emailCodeRequired) rethrow;
+      await _sendCode();
+    }
+  }
+
+  Future<void> _sendCode() async {
+    final email = _email.text.trim();
+    await ref.read(authControllerProvider).sendEmailCode(email, Localizations.localeOf(context).languageCode);
+    if (!mounted) return;
+    _code.clear();
+    setState(() => _codeSentTo = email);
+  }
+
+  /// `emailCodeStep()` on the website: the code from the e-mail, a new code, or another address.
+  List<Widget> _codeStep(bool busy) {
+    final t = AppLocalizations.of(context);
+    final type = KinanType.of(context);
+    return [
+      Text(t.emailCodeTitle, key: const Key('signin.codeTitle'), style: type.h2),
+      Text('${t.emailCodeSentTo} \u2066$_codeSentTo\u2069', style: type.body()),
+      KField(
+        label: t.deleteCodeLabel,
+        child: TextFormField(
+          key: const Key('signin.code'),
+          controller: _code,
+          autofocus: true,
+          keyboardType: TextInputType.number,
+          autofillHints: const [AutofillHints.oneTimeCode],
+          textDirection: TextDirection.ltr,
+          textAlign: TextAlign.center,
+          maxLength: 6,
+          decoration: const InputDecoration(counterText: ''),
+          validator: (v) => RegExp(r'^\d{6}$').hasMatch((v ?? '').trim()) ? null : t.fieldRequired,
+          onFieldSubmitted: (_) => _submitEmail(),
+        ),
+      ),
+      Text(t.emailCodeHint, style: type.body(size: 13, color: context.k.muted)),
+      if (_error != null) KErrorText(_error!, key: const Key('signin.error')),
+      KButton(
+        key: const Key('signin.submit'),
+        label: t.registerSubmit,
+        block: true,
+        busy: _busy == _Busy.email,
+        onPressed: busy ? null : _submitEmail,
+      ),
+      KButton(
+        key: const Key('signin.codeAgain'),
+        label: t.emailCodeAgain,
+        block: true,
+        variant: KButtonVariant.ghost,
+        onPressed: busy ? null : () => _run(_Busy.email, _sendCode, done: t.emailCodeNew),
+      ),
+      KButton(
+        key: const Key('signin.codeOther'),
+        label: t.emailCodeOther,
+        variant: KButtonVariant.quiet,
+        onPressed: busy
+            ? null
+            : () => setState(() {
+                _codeSentTo = null;
+                _error = null;
+              }),
+      ),
+    ];
   }
 
   @override
@@ -172,154 +250,157 @@ class _SignInPanelState extends ConsumerState<SignInPanel> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   spacing: 12,
-                  children: [
-                    Text(_register ? t.createKinanAccount : t.signInToKinan, key: const Key('signin.title'), style: type.h2),
-                    KSegmented<bool>(
-                      values: const [false, true],
-                      labels: [t.signInTab, t.createAccountTab],
-                      selected: _register,
-                      onChanged: busy
-                          ? (_) {}
-                          : (v) => setState(() {
-                              _register = v;
-                              _error = null;
-                            }),
-                    ),
-                    if (apple)
-                      KButton(
-                        key: const Key('signin.apple'),
-                        label: t.signInApple,
-                        block: true,
-                        variant: KButtonVariant.google,
-                        leading: const Icon(Icons.apple, size: 20, color: Color(0xFF1F1F1F)),
-                        busy: _busy == _Busy.apple,
-                        onPressed: busy
-                            ? null
-                            : appleSheet
-                            ? () => _run(_Busy.apple, () => auth.signInWithApple(lang), done: t.signedInToast)
-                            : () => browse(provider: SignInProvider.apple),
-                      ),
-                    if (google)
-                      KButton(
-                        key: const Key('signin.google'),
-                        label: t.signInGoogle,
-                        block: true,
-                        variant: KButtonVariant.google,
-                        busy: _busy == _Busy.google,
-                        onPressed: busy
-                            ? null
-                            : googlePicker
-                            ? () => _run(_Busy.google, () => auth.signInWithGoogle(lang), done: t.signedInToast)
-                            : browse,
-                      ),
-                    SocialIconsRow(
-                      enabled: !busy,
-                      onFacebook: facebook ? () => browse(provider: SignInProvider.facebook) : null,
-                      onWhatsApp: offers.whatsApp ? _whatsApp : null,
-                    ),
-                    if (browser is BrowserSignInWaiting)
-                      Text(
-                        AccountLocalizations.of(context).browserWaiting,
-                        key: const Key('signin.browserHint'),
-                        style: type.body(size: 13, color: k.muted),
-                      ),
-                    if (browser case BrowserSignInFailed(:final error))
-                      KErrorText(_text(error) ?? t.signInFailed, key: const Key('signin.browserError')),
-                    // .ordiv (only between provider buttons and the e-mail form)
-                    if (google || apple || facebook || offers.whatsApp)
-                      Row(
-                        spacing: 10,
-                        children: [
-                          Expanded(child: Divider(color: k.line, height: 1)),
-                          Text(t.orWithEmail, style: type.body(size: 13, color: k.muted)),
-                          Expanded(child: Divider(color: k.line, height: 1)),
-                        ],
-                      ),
-                    if (_register)
-                      KField(
-                        label: t.fieldNameShort,
-                        child: TextFormField(
-                          key: const Key('signin.name'),
-                          controller: _name,
-                          autofillHints: const [AutofillHints.name],
-                          textInputAction: TextInputAction.next,
-                          validator: need,
-                        ),
-                      ),
-                    KField(
-                      label: t.fieldEmail,
-                      child: TextFormField(
-                        key: const Key('signin.email'),
-                        controller: _email,
-                        keyboardType: TextInputType.emailAddress,
-                        autofillHints: const [AutofillHints.username, AutofillHints.email],
-                        textDirection: TextDirection.ltr,
-                        textInputAction: TextInputAction.next,
-                        validator: (v) => RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch((v ?? '').trim()) ? null : t.fieldRequired,
-                      ),
-                    ),
-                    KField(
-                      label: t.fieldPassword,
-                      child: TextFormField(
-                        key: const Key('signin.password'),
-                        controller: _password,
-                        obscureText: true,
-                        autofillHints: [_register ? AutofillHints.newPassword : AutofillHints.password],
-                        // Like the website: 8+ characters for a new account; any password to sign in.
-                        validator: (v) =>
-                            _register ? ((v ?? '').length < 8 ? t.signInPasswordRule : null) : ((v ?? '').isEmpty ? t.fieldRequired : null),
-                        onFieldSubmitted: (_) => _submitEmail(),
-                      ),
-                    ),
-                    if (_register)
-                      Text.rich(
-                        TextSpan(
-                          children: [
-                            TextSpan(text: '${t.registerAgree} '),
-                            TextSpan(text: t.termsOfService, style: link, recognizer: _terms),
-                            TextSpan(text: ' ${t.andWord} '),
-                            TextSpan(text: t.privacyPolicy, style: link, recognizer: _privacy),
-                            const TextSpan(text: '.'),
-                          ],
-                        ),
-                        style: type.body(size: 14, color: k.muted),
-                      ),
-                    if (_error != null)
-                      Semantics(
-                        liveRegion: true,
-                        child: Text(
-                          _error!,
-                          key: const Key('signin.error'),
-                          style: type.body(size: 14, color: k.bad),
-                        ),
-                      ),
-                    KButton(
-                      key: const Key('signin.submit'),
-                      label: _register ? t.registerSubmit : t.signInSubmit,
-                      block: true,
-                      busy: _busy == _Busy.email,
-                      onPressed: busy ? null : _submitEmail,
-                    ),
-                    if (!_register)
-                      Align(
-                        alignment: AlignmentDirectional.centerStart,
-                        child: InkWell(
-                          key: const Key('signin.forgot'),
-                          onTap: () => openSite('/reset?app=shop'),
-                          child: Text(
-                            t.forgotPassword,
-                            style: type.body(size: 13, color: k.muted).copyWith(decoration: TextDecoration.underline),
+                  children: _codeSentTo != null
+                      ? _codeStep(busy)
+                      : [
+                          Text(_register ? t.createKinanAccount : t.signInToKinan, key: const Key('signin.title'), style: type.h2),
+                          KSegmented<bool>(
+                            values: const [false, true],
+                            labels: [t.signInTab, t.createAccountTab],
+                            selected: _register,
+                            onChanged: busy
+                                ? (_) {}
+                                : (v) => setState(() {
+                                    _register = v;
+                                    _error = null;
+                                  }),
                           ),
-                        ),
-                      ),
-                    // A19: a guest can follow an order with its number and e-mail, no account needed.
-                    TextButton(
-                      key: const Key('signin.guestTrack'),
-                      style: TextButton.styleFrom(minimumSize: const Size.fromHeight(48), foregroundColor: k.jadeText),
-                      onPressed: () => Navigator.of(context).pushNamed('/track'),
-                      child: KActionLabel(t.signInGuestTrack),
-                    ),
-                  ],
+                          if (apple)
+                            KButton(
+                              key: const Key('signin.apple'),
+                              label: t.signInApple,
+                              block: true,
+                              variant: KButtonVariant.google,
+                              leading: const Icon(Icons.apple, size: 20, color: Color(0xFF1F1F1F)),
+                              busy: _busy == _Busy.apple,
+                              onPressed: busy
+                                  ? null
+                                  : appleSheet
+                                  ? () => _run(_Busy.apple, () => auth.signInWithApple(lang), done: t.signedInToast)
+                                  : () => browse(provider: SignInProvider.apple),
+                            ),
+                          if (google)
+                            KButton(
+                              key: const Key('signin.google'),
+                              label: t.signInGoogle,
+                              block: true,
+                              variant: KButtonVariant.google,
+                              busy: _busy == _Busy.google,
+                              onPressed: busy
+                                  ? null
+                                  : googlePicker
+                                  ? () => _run(_Busy.google, () => auth.signInWithGoogle(lang), done: t.signedInToast)
+                                  : browse,
+                            ),
+                          SocialIconsRow(
+                            enabled: !busy,
+                            onFacebook: facebook ? () => browse(provider: SignInProvider.facebook) : null,
+                            onWhatsApp: offers.whatsApp ? _whatsApp : null,
+                          ),
+                          if (browser is BrowserSignInWaiting)
+                            Text(
+                              AccountLocalizations.of(context).browserWaiting,
+                              key: const Key('signin.browserHint'),
+                              style: type.body(size: 13, color: k.muted),
+                            ),
+                          if (browser case BrowserSignInFailed(:final error))
+                            KErrorText(_text(error) ?? t.signInFailed, key: const Key('signin.browserError')),
+                          // .ordiv (only between provider buttons and the e-mail form)
+                          if (google || apple || facebook || offers.whatsApp)
+                            Row(
+                              spacing: 10,
+                              children: [
+                                Expanded(child: Divider(color: k.line, height: 1)),
+                                Text(t.orWithEmail, style: type.body(size: 13, color: k.muted)),
+                                Expanded(child: Divider(color: k.line, height: 1)),
+                              ],
+                            ),
+                          if (_register)
+                            KField(
+                              label: t.fieldNameShort,
+                              child: TextFormField(
+                                key: const Key('signin.name'),
+                                controller: _name,
+                                autofillHints: const [AutofillHints.name],
+                                textInputAction: TextInputAction.next,
+                                validator: need,
+                              ),
+                            ),
+                          KField(
+                            label: t.fieldEmail,
+                            child: TextFormField(
+                              key: const Key('signin.email'),
+                              controller: _email,
+                              keyboardType: TextInputType.emailAddress,
+                              autofillHints: const [AutofillHints.username, AutofillHints.email],
+                              textDirection: TextDirection.ltr,
+                              textInputAction: TextInputAction.next,
+                              validator: (v) => RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch((v ?? '').trim()) ? null : t.fieldRequired,
+                            ),
+                          ),
+                          KField(
+                            label: t.fieldPassword,
+                            child: TextFormField(
+                              key: const Key('signin.password'),
+                              controller: _password,
+                              obscureText: true,
+                              autofillHints: [_register ? AutofillHints.newPassword : AutofillHints.password],
+                              // Like the website: 8+ characters for a new account; any password to sign in.
+                              validator: (v) => _register
+                                  ? ((v ?? '').length < 8 ? t.signInPasswordRule : null)
+                                  : ((v ?? '').isEmpty ? t.fieldRequired : null),
+                              onFieldSubmitted: (_) => _submitEmail(),
+                            ),
+                          ),
+                          if (_register)
+                            Text.rich(
+                              TextSpan(
+                                children: [
+                                  TextSpan(text: '${t.registerAgree} '),
+                                  TextSpan(text: t.termsOfService, style: link, recognizer: _terms),
+                                  TextSpan(text: ' ${t.andWord} '),
+                                  TextSpan(text: t.privacyPolicy, style: link, recognizer: _privacy),
+                                  const TextSpan(text: '.'),
+                                ],
+                              ),
+                              style: type.body(size: 14, color: k.muted),
+                            ),
+                          if (_error != null)
+                            Semantics(
+                              liveRegion: true,
+                              child: Text(
+                                _error!,
+                                key: const Key('signin.error'),
+                                style: type.body(size: 14, color: k.bad),
+                              ),
+                            ),
+                          KButton(
+                            key: const Key('signin.submit'),
+                            label: _register ? t.registerSubmit : t.signInSubmit,
+                            block: true,
+                            busy: _busy == _Busy.email,
+                            onPressed: busy ? null : _submitEmail,
+                          ),
+                          if (!_register)
+                            Align(
+                              alignment: AlignmentDirectional.centerStart,
+                              child: InkWell(
+                                key: const Key('signin.forgot'),
+                                onTap: () => openSite('/reset?app=shop'),
+                                child: Text(
+                                  t.forgotPassword,
+                                  style: type.body(size: 13, color: k.muted).copyWith(decoration: TextDecoration.underline),
+                                ),
+                              ),
+                            ),
+                          // A19: a guest can follow an order with its number and e-mail, no account needed.
+                          TextButton(
+                            key: const Key('signin.guestTrack'),
+                            style: TextButton.styleFrom(minimumSize: const Size.fromHeight(48), foregroundColor: k.jadeText),
+                            onPressed: () => Navigator.of(context).pushNamed('/track'),
+                            child: KActionLabel(t.signInGuestTrack),
+                          ),
+                        ],
                 ),
               ),
             ),

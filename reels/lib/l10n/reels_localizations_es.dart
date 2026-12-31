@@ -5,7 +5,7 @@ import 'reels_localizations.dart';
 
 // ignore_for_file: type=lint
 
-/// The translations for Spanish (`es`).
+/// The translations for Spanish Castilian (`es`).
 class ReelsLocalizationsEs extends ReelsLocalizations {
   ReelsLocalizationsEs([String locale = 'es']) : super(locale);
 
@@ -149,13 +149,16 @@ class ReelsLocalizationsEs extends ReelsLocalizations {
   String get whatLike => '¿Qué te gusta?';
 
   @override
-  String get pickThree => 'Elige al menos 3 para que tus primeros reels encajen contigo. Puedes cambiarlo cuando quieras en los ajustes de Reels.';
+  String get pickThree =>
+      'Elige al menos 3 para que tus primeros reels encajen contigo. Puedes cambiarlo cuando quieras en los ajustes de Reels.';
 
   @override
-  String get choicesOnDevice => 'Tus elecciones se quedan en este dispositivo hasta que inicies sesión; después se guardan en tu cuenta de Kinan.';
+  String get choicesOnDevice =>
+      'Tus elecciones se quedan en este dispositivo hasta que inicies sesión; después se guardan en tu cuenta de Kinan.';
 
   @override
-  String get choicesOnAccount => 'Tus elecciones se guardan en tu cuenta de Kinan. Puedes desactivar o restablecer el feed personal en los ajustes de Reels.';
+  String get choicesOnAccount =>
+      'Tus elecciones se guardan en tu cuenta de Kinan. Puedes desactivar o restablecer el feed personal en los ajustes de Reels.';
 
   @override
   String get continueLabel => 'Continuar';

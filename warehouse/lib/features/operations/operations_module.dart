@@ -31,6 +31,37 @@ final couriersProvider = FutureProvider.autoDispose<Couriers>((ref) async {
   }
 });
 
+/// Kinan's warehouses; empty while they cannot be read (receiving works without them).
+final addressesProvider = FutureProvider.autoDispose<List<WarehouseAddress>>((ref) async {
+  try {
+    return await ref.watch(warehouseRepositoryProvider).addresses();
+  } catch (_) {
+    return const [];
+  }
+});
+
+/// The warehouse this phone works in, remembered like the website does (`kinan_wh`). Not personal data.
+final chosenWarehouseProvider = NotifierProvider<ChosenWarehouse, String>(ChosenWarehouse.new);
+
+class ChosenWarehouse extends Notifier<String> {
+  static const _key = 'kinan_wh';
+  bool _chosen = false;
+
+  @override
+  String build() {
+    ref.read(preferencesStoreProvider).readAll({_key}).then((v) {
+      if (ref.mounted && !_chosen) state = v[_key] ?? '';
+    }, onError: (Object _) {});
+    return '';
+  }
+
+  void choose(String key) {
+    _chosen = true;
+    state = key;
+    ref.read(preferencesStoreProvider).write(_key, key.isEmpty ? null : key).ignore();
+  }
+}
+
 /// The overview on screen. A failed refresh keeps the last data and says so, like the website.
 class OverviewState {
   const OverviewState({this.data, this.updatedAt, this.loading = false, this.failure});

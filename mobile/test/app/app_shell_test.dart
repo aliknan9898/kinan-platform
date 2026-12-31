@@ -37,6 +37,10 @@ class _EmptyCatalog implements CatalogRepository {
   @override
   Future<List<ProductCard>> similar(String id, {String? country}) async => const [];
   @override
+  Future<List<ProductQuestion>> questions(String id) async => const [];
+  @override
+  Future<void> askQuestion(String id, String question) async {}
+  @override
   Future<ProductReviews> reviews(String id) async => const ProductReviews();
   @override
   Future<DeliveryWindow?> delivery(String id, {required String country}) async => null;

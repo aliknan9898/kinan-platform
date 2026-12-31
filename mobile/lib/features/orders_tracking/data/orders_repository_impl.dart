@@ -107,6 +107,9 @@ class OrderActionsImpl implements OrderActions {
   final KinanApiClient api;
   final Uri origin;
   @override
+  Future<int> shipStored(String key) =>
+      api.postObject(KinanPaths.shipStored, const <String, Object?>{}, (r) => r.intOrNull('released') ?? 0, idempotencyKey: key);
+  @override
   Future<Conversation> messages(String id) => api.getObject(
     KinanPaths.messages(id),
     (r) => (

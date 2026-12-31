@@ -91,14 +91,7 @@ abstract class WarehouseLocalizations {
   ];
 
   /// A list of this localizations delegate's supported locales.
-  static const List<Locale> supportedLocales = <Locale>[
-    Locale('ar'),
-    Locale('de'),
-    Locale('en'),
-    Locale('es'),
-    Locale('fr'),
-    Locale('it'),
-  ];
+  static const List<Locale> supportedLocales = <Locale>[Locale('ar'), Locale('de'), Locale('en'), Locale('es'), Locale('fr'), Locale('it')];
 
   /// No description provided for @appTitle.
   ///
@@ -1059,6 +1052,348 @@ abstract class WarehouseLocalizations {
   /// In en, this message translates to:
   /// **'Light'**
   String get torch;
+
+  /// No description provided for @customerStorage.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer storage'**
+  String get customerStorage;
+
+  /// No description provided for @customerServices.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer services'**
+  String get customerServices;
+
+  /// No description provided for @noStorage.
+  ///
+  /// In en, this message translates to:
+  /// **'No customer parcels in storage'**
+  String get noStorage;
+
+  /// No description provided for @noServices.
+  ///
+  /// In en, this message translates to:
+  /// **'No services to do'**
+  String get noServices;
+
+  /// No description provided for @bookedKinanShip.
+  ///
+  /// In en, this message translates to:
+  /// **'Booked with Kinan Ship'**
+  String get bookedKinanShip;
+
+  /// No description provided for @toMeasure.
+  ///
+  /// In en, this message translates to:
+  /// **'To measure'**
+  String get toMeasure;
+
+  /// No description provided for @toDo.
+  ///
+  /// In en, this message translates to:
+  /// **'To do'**
+  String get toDo;
+
+  /// No description provided for @waitingCustomer.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for the customer'**
+  String get waitingCustomer;
+
+  /// No description provided for @customerProblem.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer reported a problem'**
+  String get customerProblem;
+
+  /// No description provided for @combineBox.
+  ///
+  /// In en, this message translates to:
+  /// **'Combine into one box'**
+  String get combineBox;
+
+  /// No description provided for @photoInspection.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo inspection'**
+  String get photoInspection;
+
+  /// No description provided for @combineAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Combine the chosen parcels into one box? This cannot be undone here.'**
+  String get combineAsk;
+
+  /// No description provided for @combineDoneAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Are all these parcels in one box now? This cannot be undone here.'**
+  String get combineDoneAsk;
+
+  /// No description provided for @chooseTwo.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose at least 2 parcels'**
+  String get chooseTwo;
+
+  /// No description provided for @boxWeight.
+  ///
+  /// In en, this message translates to:
+  /// **'Weight of the box (g)'**
+  String get boxWeight;
+
+  /// No description provided for @measure.
+  ///
+  /// In en, this message translates to:
+  /// **'Measure'**
+  String get measure;
+
+  /// No description provided for @saveSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Save size'**
+  String get saveSize;
+
+  /// No description provided for @sizeInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Each side must be above 0 and up to 270 cm'**
+  String get sizeInvalid;
+
+  /// No description provided for @lengthCm.
+  ///
+  /// In en, this message translates to:
+  /// **'Length (cm)'**
+  String get lengthCm;
+
+  /// No description provided for @widthCm.
+  ///
+  /// In en, this message translates to:
+  /// **'Width (cm)'**
+  String get widthCm;
+
+  /// No description provided for @heightCm.
+  ///
+  /// In en, this message translates to:
+  /// **'Height (cm)'**
+  String get heightCm;
+
+  /// No description provided for @kinanPackaging.
+  ///
+  /// In en, this message translates to:
+  /// **'KINAN packaging'**
+  String get kinanPackaging;
+
+  /// No description provided for @kinanPackagingOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'KINAN packaging (optional)'**
+  String get kinanPackagingOptional;
+
+  /// No description provided for @packagingRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Repack this parcel in Kinan packaging, then choose its size'**
+  String get packagingRequired;
+
+  /// No description provided for @choose.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose'**
+  String get choose;
+
+  /// No description provided for @box.
+  ///
+  /// In en, this message translates to:
+  /// **'Box'**
+  String get box;
+
+  /// No description provided for @bag.
+  ///
+  /// In en, this message translates to:
+  /// **'Bag'**
+  String get bag;
+
+  /// No description provided for @otherSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Other size'**
+  String get otherSize;
+
+  /// No description provided for @markSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as sent'**
+  String get markSent;
+
+  /// No description provided for @handed.
+  ///
+  /// In en, this message translates to:
+  /// **'Handed to the carrier'**
+  String get handed;
+
+  /// No description provided for @handedAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Has the carrier taken this parcel, with the label on it?'**
+  String get handedAsk;
+
+  /// No description provided for @shipReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Put the label on the parcel and give it to the carrier'**
+  String get shipReady;
+
+  /// No description provided for @shipUnpaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for the customer to pay'**
+  String get shipUnpaid;
+
+  /// No description provided for @shipPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid. Get it ready; the office books the carrier'**
+  String get shipPaid;
+
+  /// No description provided for @shipChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Wait: the office is checking this booking'**
+  String get shipChecking;
+
+  /// No description provided for @customerNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer note'**
+  String get customerNote;
+
+  /// No description provided for @cancelAsked.
+  ///
+  /// In en, this message translates to:
+  /// **'The customer asked to cancel. Wait for the office'**
+  String get cancelAsked;
+
+  /// No description provided for @photoN.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo {n}'**
+  String photoN(String n);
+
+  /// No description provided for @maxPhotosSix.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to 6 photos'**
+  String get maxPhotosSix;
+
+  /// No description provided for @importDuty.
+  ///
+  /// In en, this message translates to:
+  /// **'Import duty'**
+  String get importDuty;
+
+  /// No description provided for @dutyWho.
+  ///
+  /// In en, this message translates to:
+  /// **'Who pays the import duty and tax?'**
+  String get dutyWho;
+
+  /// No description provided for @dutyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'It depends on the courier and the service. The customer sees this on the order.'**
+  String get dutyHint;
+
+  /// No description provided for @dutyUnsure.
+  ///
+  /// In en, this message translates to:
+  /// **'Not sure'**
+  String get dutyUnsure;
+
+  /// No description provided for @dutyKinan.
+  ///
+  /// In en, this message translates to:
+  /// **'Kinan pays'**
+  String get dutyKinan;
+
+  /// No description provided for @dutyCustomer.
+  ///
+  /// In en, this message translates to:
+  /// **'The customer pays'**
+  String get dutyCustomer;
+
+  /// No description provided for @dutyAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'The customer will read “Nothing to pay on delivery”. Did the courier confirm that Kinan pays the duty and tax?'**
+  String get dutyAsk;
+
+  /// No description provided for @ddpUnconfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'DDP asked for, not confirmed by the carrier'**
+  String get ddpUnconfirmed;
+
+  /// No description provided for @labelBought.
+  ///
+  /// In en, this message translates to:
+  /// **'A label was bought, but the order was not marked as shipped'**
+  String get labelBought;
+
+  /// No description provided for @labelBuying.
+  ///
+  /// In en, this message translates to:
+  /// **'A label for this order is already being made. Wait a moment and refresh.'**
+  String get labelBuying;
+
+  /// No description provided for @labelUnclear.
+  ///
+  /// In en, this message translates to:
+  /// **'The last label purchase had no clear answer'**
+  String get labelUnclear;
+
+  /// No description provided for @labelLook.
+  ///
+  /// In en, this message translates to:
+  /// **'Look for this shipment on the courier’s website. If it is booked, enter its tracking number below. If not, tap the button.'**
+  String get labelLook;
+
+  /// No description provided for @nothingBooked.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is booked'**
+  String get nothingBooked;
+
+  /// No description provided for @nothingBookedAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Did you check on the courier’s website that nothing is booked for this order?'**
+  String get nothingBookedAsk;
+
+  /// No description provided for @ourWarehouses.
+  ///
+  /// In en, this message translates to:
+  /// **'Our warehouses'**
+  String get ourWarehouses;
+
+  /// No description provided for @warehouse.
+  ///
+  /// In en, this message translates to:
+  /// **'Warehouse'**
+  String get warehouse;
+
+  /// No description provided for @notSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Not set'**
+  String get notSet;
+
+  /// No description provided for @noAddressYet.
+  ///
+  /// In en, this message translates to:
+  /// **'Street address not added yet: do not send parcels here'**
+  String get noAddressYet;
 }
 
 class _WarehouseLocalizationsDelegate extends LocalizationsDelegate<WarehouseLocalizations> {

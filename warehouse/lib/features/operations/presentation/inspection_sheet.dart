@@ -19,14 +19,41 @@ import '../domain/photo_source.dart';
 import '../domain/warehouse_models.dart';
 import '../operations_module.dart';
 
-Future<void> openInspection(BuildContext context, WarehouseOrder order) =>
-    Navigator.of(context).push(MaterialPageRoute<void>(fullscreenDialog: true, builder: (_) => InspectionScreen(order: order)));
+Future<void> openInspection(BuildContext context, WarehouseOrder order) => _open(
+  context,
+  InspectionScreen(
+    id: order.id,
+    lines: [
+      for (final i in order.inspectionItems) '${[i.title, i.props].where((s) => s.isNotEmpty).join(' ')} × ${i.qty}',
+    ],
+    maxPhotos: 8,
+    send: (repo, images) => repo.sendPhotos(order.id, images),
+  ),
+);
 
-/// Photos of the items the buyer asked to see before the box ships: up to 8, from the camera or the gallery.
+/// The same for a paid "Photo inspection" of stored parcels: up to 6 photos.
+Future<void> openServiceInspection(BuildContext context, ServiceJob job) => _open(
+  context,
+  InspectionScreen(
+    id: job.id,
+    lines: [for (final p in job.parcels) p.tracking],
+    maxPhotos: 6,
+    send: (repo, images) => repo.sendServicePhotos(job.id, images),
+  ),
+);
+
+Future<void> _open(BuildContext context, InspectionScreen screen) =>
+    Navigator.of(context).push(MaterialPageRoute<void>(fullscreenDialog: true, builder: (_) => screen));
+
+/// Photos of the items the customer asked to see before they ship, from the camera or the gallery.
 class InspectionScreen extends ConsumerStatefulWidget {
-  const InspectionScreen({super.key, required this.order});
-  final WarehouseOrder order;
-  static const maxPhotos = 8;
+  const InspectionScreen({super.key, required this.id, required this.lines, required this.maxPhotos, required this.send});
+
+  /// The order or service the photos belong to.
+  final String id;
+  final List<String> lines;
+  final int maxPhotos;
+  final Future<void> Function(WarehouseRepository repo, List<String> images) send;
 
   @override
   ConsumerState<InspectionScreen> createState() => _InspectionScreenState();
@@ -41,14 +68,16 @@ class _InspectionScreenState extends ConsumerState<InspectionScreen> {
   void initState() {
     super.initState();
     // Android may have closed the app while its camera was open: the photo is handed over now.
-    ref.read(photoSourceProvider).recover(widget.order.id).then(_add, onError: (Object _) {});
+    ref.read(photoSourceProvider).recover(widget.id).then(_add, onError: (Object _) {});
   }
+
+  String _limit(WarehouseLocalizations t) => widget.maxPhotos == 8 ? t.maxPhotos : t.maxPhotosSix;
 
   void _add(List<List<int>> next) {
     if (!mounted || next.isEmpty) return;
     setState(() {
-      if (_photos.length + next.length > InspectionScreen.maxPhotos) {
-        _error = WarehouseLocalizations.of(context).maxPhotos;
+      if (_photos.length + next.length > widget.maxPhotos) {
+        _error = _limit(WarehouseLocalizations.of(context));
         return;
       }
       _error = null;
@@ -76,7 +105,7 @@ class _InspectionScreenState extends ConsumerState<InspectionScreen> {
     try {
       final encode = ref.read(photoEncoderProvider);
       final images = [for (final p in _photos) await encode(p)];
-      await ref.read(warehouseRepositoryProvider).sendPhotos(widget.order.id, images);
+      await widget.send(ref.read(warehouseRepositoryProvider), images);
       if (!mounted) return;
       showKToast(context, t.photosSent);
       ref.read(overviewProvider.notifier).load().ignore();
@@ -113,8 +142,7 @@ class _InspectionScreenState extends ConsumerState<InspectionScreen> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       spacing: 12,
                       children: [
-                        for (final i in widget.order.inspectionItems)
-                          Text('• ${[i.title, i.props].where((s) => s.isNotEmpty).join(' ')} × ${i.qty}', style: type.body()),
+                        for (final line in widget.lines) Text('• $line', style: type.body()),
                         WhButton(
                           key: const Key('inspection.camera'),
                           label: t.takePhoto,
@@ -123,7 +151,7 @@ class _InspectionScreenState extends ConsumerState<InspectionScreen> {
                           onPressed: _busy
                               ? null
                               : () => _pick((s) async {
-                                  final p = await s.takePhoto(widget.order.id);
+                                  final p = await s.takePhoto(widget.id);
                                   return p == null ? const [] : [p];
                                 }),
                         ),
@@ -135,10 +163,7 @@ class _InspectionScreenState extends ConsumerState<InspectionScreen> {
                           block: true,
                           onPressed: _busy ? null : () => _pick((s) => s.choosePhotos()),
                         ),
-                        Text(
-                          '${t.maxPhotos} · ${_photos.length}/${InspectionScreen.maxPhotos}',
-                          style: type.body(size: 13, color: k.muted),
-                        ),
+                        Text('${_limit(t)} · ${_photos.length}/${widget.maxPhotos}', style: type.body(size: 13, color: k.muted)),
                         if (_photos.isNotEmpty)
                           Wrap(
                             spacing: 8,

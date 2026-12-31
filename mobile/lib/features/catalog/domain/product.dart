@@ -180,6 +180,12 @@ abstract interface class CatalogRepository {
   Future<List<ProductCard>> similar(String id, {String? country});
 
   Future<ProductReviews> reviews(String id);
+
+  /// Questions customers asked about a product; the answered ones come first.
+  Future<List<ProductQuestion>> questions(String id);
+
+  /// Asks one (signed-in customers). Kinan's assistant may answer at once, so AI consent comes before this call.
+  Future<void> askQuestion(String id, String question);
   Future<DeliveryWindow?> delivery(String id, {required String country});
 
   /// The shop's display rates; cached by the caller.

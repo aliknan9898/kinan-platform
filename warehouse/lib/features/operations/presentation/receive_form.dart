@@ -59,6 +59,12 @@ class _ReceiveFormState extends ConsumerState<ReceiveForm> {
     _trackingFocus.requestFocus();
   }
 
+  /// The warehouses a parcel can be received in: only those with an address.
+  List<WarehouseAddress> _warehouses() => [
+    for (final w in ref.read(addressesProvider).value ?? const <WarehouseAddress>[])
+      if (!w.pending) w,
+  ];
+
   Future<void> _scan() async {
     final code = await ref.read(scanBarcodeProvider)(context);
     if (!mounted || code == null) return;
@@ -90,6 +96,7 @@ class _ReceiveFormState extends ConsumerState<ReceiveForm> {
               tracking: _tracking.text.trim(),
               kinanId: _kinanId.text.trim(),
               location: _location.text.trim(),
+              warehouse: _warehouses().any((w) => w.key == ref.read(chosenWarehouseProvider)) ? ref.read(chosenWarehouseProvider) : '',
               weightG: grams,
               passed: _passed,
             ),
@@ -129,6 +136,9 @@ class _ReceiveFormState extends ConsumerState<ReceiveForm> {
         onSubmitted: (_) => _submit(), // hardware scanners end with Enter
       ),
     );
+    ref.watch(addressesProvider);
+    final warehouses = _warehouses();
+    final chosen = ref.watch(chosenWarehouseProvider);
     final fields = <Widget>[
       KField(
         label: t.kinanId,
@@ -224,6 +234,25 @@ class _ReceiveFormState extends ConsumerState<ReceiveForm> {
                       ),
                     button,
                   ],
+                  if (warehouses.isNotEmpty)
+                    KField(
+                      key: const Key('receive.warehouse'),
+                      label: t.warehouse,
+                      child: DropdownButtonFormField<String>(
+                        key: ValueKey('receive.warehouse.$chosen.${warehouses.length}'),
+                        initialValue: warehouses.any((w) => w.key == chosen) ? chosen : '',
+                        isExpanded: true,
+                        items: [
+                          DropdownMenuItem(value: '', child: Text(t.notSet)),
+                          for (final w in warehouses)
+                            DropdownMenuItem(
+                              value: w.key,
+                              child: Text(w.name, overflow: TextOverflow.ellipsis),
+                            ),
+                        ],
+                        onChanged: (v) => ref.read(chosenWarehouseProvider.notifier).choose(v ?? ''),
+                      ),
+                    ),
                   if (_error != null) _ResultBox(key: const Key('receive.error'), tone: PillTone.bad, children: [Text(_error!)]),
                   if (_result case final r?) _readback(r),
                   Container(
@@ -266,6 +295,7 @@ class _ReceiveFormState extends ConsumerState<ReceiveForm> {
     final order = ref.watch(overviewProvider).data?.orders.where((o) => o.id == r.inspectionOrderId).firstOrNull;
     final where = [
       r.orderRef == null ? t.noOrderLinked : t.orderParcels(r.orderRef!, r.parcelsReceived, r.parcelsTotal),
+      ?r.warehouse,
       if (r.location != null) t.locationIs(r.location!),
       if (r.weightG != null) '${r.weightG} g',
     ].join(' · ');

@@ -11,8 +11,10 @@ import 'reauth_proof.dart';
 abstract interface class AuthRepository {
   Future<SessionUser> signInWithEmail({required String email, required String password});
 
-  /// Creates a buyer account, then signs in (the backend's register answer carries no session).
-  Future<SessionUser> register({required String email, required String password, required String name});
+  /// Creates a buyer account, then signs in (the backend's register answer carries no session). When the server wants the
+  /// address proved it throws [AuthFailureKind.emailCodeRequired]: [sendEmailCode], then again with the [code].
+  Future<SessionUser> register({required String email, required String password, required String name, String? code});
+  Future<void> sendEmailCode({required String email, required String lang});
 
   /// Sends a 6-digit code by SMS (WhatsApp codes: `WhatsAppSignInScreen` in packages/kinan_account). Only for countries the backend enables (`PHONE_LOGIN_PREFIXES`).
   Future<void> startPhoneSignIn({required String phone, required String lang});

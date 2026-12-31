@@ -18,10 +18,12 @@ abstract final class KinanPaths {
   // Catalogue (public, guests included)
   static const catalog = 'catalog';
   static String product(String id) => 'catalog/${Uri.encodeComponent(id)}';
+  static const shipStored = 'buyer/ship-stored';
   static const catalogMany = 'catalog/many';
   static String similar(String id) => 'catalog/${Uri.encodeComponent(id)}/similar';
   static String together(String id) => "catalog/${Uri.encodeComponent(id)}/together";
   static String reviews(String id) => 'catalog/${Uri.encodeComponent(id)}/reviews';
+  static String questions(String id) => 'catalog/${Uri.encodeComponent(id)}/questions';
   static String delivery(String id) => 'catalog/${Uri.encodeComponent(id)}/delivery';
   static const categories = 'categories';
   static const countryConfirm = 'country/confirm';
@@ -51,6 +53,11 @@ abstract final class KinanPaths {
   static String orderTracking(String orderId) => 'v1/orders/${Uri.encodeComponent(orderId)}/tracking';
   static const rmaUploads = 'v1/rma/uploads';
   static const rma = 'v1/rma';
+
+  // The bell of each app, and the weekly offers message in it (Kinan Shop)
+  static const notifications = 'notifications';
+  static const notificationsRead = 'notifications/read';
+  static const weeklyOffers = 'buyer/weekly-offers';
 
   // Orders and card payment (Stripe PaymentIntent of the order)
   static const hideOrders = 'buyer/orders/hide';

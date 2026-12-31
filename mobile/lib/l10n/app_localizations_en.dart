@@ -1643,4 +1643,63 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get aiNote =>
       'AI answers can be wrong. Messages go to OpenAI, Anthropic or Google.';
+
+  @override
+  String get weeklyOffers => 'Weekly offers in the app';
+
+  @override
+  String get qaTitle => 'Questions & answers';
+
+  @override
+  String get qaHint => 'Ask about size, material, delivery…';
+
+  @override
+  String get qaAsk => 'Ask';
+
+  @override
+  String get qaNote =>
+      'Kinan’s assistant answers right away from the product details; if it cannot, Kinan answers soon.';
+
+  @override
+  String get qaByAssistant => 'Answered by Kinan’s assistant';
+
+  @override
+  String get qaByKinan => 'Answered by Kinan';
+
+  @override
+  String get qaWaiting => 'Waiting for an answer';
+
+  @override
+  String get qaTooShort => 'Write your question';
+
+  @override
+  String get emailCodeTitle => 'Confirm your email';
+
+  @override
+  String get emailCodeSentTo => 'We sent a code to';
+
+  @override
+  String get emailCodeHint =>
+      'The code works for 10 minutes. If you do not see the email, look in your spam folder.';
+
+  @override
+  String get emailCodeAgain => 'Send a new code';
+
+  @override
+  String get emailCodeNew => 'We sent a new code';
+
+  @override
+  String get emailCodeOther => 'Use another email';
+
+  @override
+  String get storedNote =>
+      'We keep it and ship it in one box with your other stored orders.';
+
+  @override
+  String get storedShip => 'Ship my stored orders now';
+
+  @override
+  String storedShipped(String count) {
+    return 'Stored orders that will ship together: $count';
+  }
 }

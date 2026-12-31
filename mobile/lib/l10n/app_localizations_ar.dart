@@ -1628,4 +1628,63 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get aiNote =>
       'قد تخطئ إجابات الذكاء الاصطناعي. تُرسل الرسائل إلى OpenAI أو Anthropic أو Google.';
+
+  @override
+  String get weeklyOffers => 'العروض الأسبوعية في التطبيق';
+
+  @override
+  String get qaTitle => 'أسئلة وأجوبة';
+
+  @override
+  String get qaHint => 'اسأل عن المقاس أو الخامة أو التوصيل…';
+
+  @override
+  String get qaAsk => 'اسأل';
+
+  @override
+  String get qaNote =>
+      'يجيب مساعد Kinan فوراً من تفاصيل المنتج، وإن لم يستطع تجيب Kinan قريباً.';
+
+  @override
+  String get qaByAssistant => 'أجاب مساعد Kinan';
+
+  @override
+  String get qaByKinan => 'أجابت Kinan';
+
+  @override
+  String get qaWaiting => 'بانتظار الإجابة';
+
+  @override
+  String get qaTooShort => 'اكتب سؤالك';
+
+  @override
+  String get emailCodeTitle => 'أكّد بريدك الإلكتروني';
+
+  @override
+  String get emailCodeSentTo => 'أرسلنا رمزاً إلى';
+
+  @override
+  String get emailCodeHint =>
+      'الرمز صالح لمدة 10 دقائق. إذا لم تجد الرسالة، فابحث في البريد غير المرغوب فيه.';
+
+  @override
+  String get emailCodeAgain => 'إرسال رمز جديد';
+
+  @override
+  String get emailCodeNew => 'أرسلنا رمزاً جديداً';
+
+  @override
+  String get emailCodeOther => 'استخدام بريد آخر';
+
+  @override
+  String get storedNote =>
+      'نحتفظ به ونشحنه في صندوق واحد مع طلباتك المخزّنة الأخرى.';
+
+  @override
+  String get storedShip => 'اشحن طلباتي المخزّنة الآن';
+
+  @override
+  String storedShipped(String count) {
+    return 'طلبات مخزّنة ستُشحن معاً: $count';
+  }
 }

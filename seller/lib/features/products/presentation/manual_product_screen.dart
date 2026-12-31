@@ -10,7 +10,6 @@ import 'package:kinan_core/core/theme/app_theme.dart';
 import 'package:kinan_core/core/ui/kinan_ui.dart';
 import 'package:kinan_core/core/ui/widgets.dart';
 import 'package:kinan_core/l10n/app_localizations.dart';
-import 'package:kinan_core/l10n/european_text.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../l10n/seller_localizations.dart';
@@ -19,13 +18,17 @@ import '../../auth/seller_auth_module.dart';
 import '../domain/manual_product.dart';
 import '../domain/product_prices.dart' show parsePrice;
 import '../products_module.dart';
+import 'category_field.dart';
 
 /// Website `manualForm()`: add a product by hand (Taobao or AliExpress as the source) or edit one of the seller's
 /// manual / AliExpress products. New products and changed titles, descriptions or photos go to Kinan's review.
 /// Photos are https links here; picking photos on the phone waits for the owner-approved photo picker (S-12).
 class ManualProductScreen extends ConsumerWidget {
-  const ManualProductScreen({super.key, this.productId});
+  const ManualProductScreen({super.key, this.productId, this.draft});
   final String? productId;
+
+  /// A new product already partly filled in from a pasted link.
+  final ManualProduct? draft;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -42,7 +45,11 @@ class ManualProductScreen extends ConsumerWidget {
               ],
             )
           : switch (data) {
-              AsyncData(:final value) => _ManualForm(config: value.$1, product: value.$2),
+              AsyncData(:final value) => _ManualForm(
+                config: value.$1,
+                product: draft ?? value.$2,
+                askSource: draft == null || draft!.source == ManualSource.aliexpress,
+              ),
               AsyncError(:final error) => ErrorView(error: error, onRetry: () => ref.invalidate(manualFormProvider(productId))),
               _ => const LoadingView(),
             },
@@ -88,9 +95,12 @@ class _VariantFields {
 }
 
 class _ManualForm extends ConsumerStatefulWidget {
-  const _ManualForm({required this.config, required this.product});
+  const _ManualForm({required this.config, required this.product, required this.askSource});
   final ManualFormConfig config;
   final ManualProduct product;
+
+  /// False for a link from another site: it is neither Taobao nor AliExpress.
+  final bool askSource;
 
   @override
   ConsumerState<_ManualForm> createState() => _ManualFormState();
@@ -205,7 +215,10 @@ class _ManualFormState extends ConsumerState<_ManualForm> {
       if (!mounted) return;
       ref.invalidate(sellerProductsProvider);
       showKToast(context, status == 'pending_review' ? t.sentForReview : t.saved);
-      Navigator.of(context).pop(true);
+      // From a pasted link: the link page is done too.
+      widget.askSource || _source == ManualSource.aliexpress
+          ? Navigator.of(context).pop(true)
+          : Navigator.of(context).popUntil((r) => r.isFirst);
     } catch (e) {
       if (mounted) setState(() => _error = errorText(AppLocalizations.of(context), e));
     } finally {
@@ -219,7 +232,6 @@ class _ManualFormState extends ConsumerState<_ManualForm> {
     final t = SellerLocalizations.of(context);
     final k = context.k;
     final type = KinanType.of(context);
-    final lang = Localizations.localeOf(context).languageCode;
     final currency = widget.config.currency;
     final hint = _source == ManualSource.aliexpress
         ? t.aliexpressShipsDirect(widget.config.aliexpressDeliveryDays ?? '7–15', currency)
@@ -232,19 +244,23 @@ class _ManualFormState extends ConsumerState<_ManualForm> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(t.whereFrom, style: type.body(size: 14, weight: FontWeight.w700)),
-              const SizedBox(height: 6),
-              KSegmented<ManualSource>(
-                values: ManualSource.values,
-                labels: [_p.isNew ? t.taobao : t.supplierPlatform, t.aliexpress],
-                selected: _source,
-                onChanged: (s) => setState(() => _source = s),
-              ),
-              const SizedBox(height: 4),
-              Text(hint, style: muted),
-              const SizedBox(height: AppSpacing.md),
+              if (widget.askSource) ...[
+                Text(t.whereFrom, style: type.body(size: 14, weight: FontWeight.w700)),
+                const SizedBox(height: 6),
+                KSegmented<ManualSource>(
+                  values: ManualSource.values,
+                  labels: [_p.isNew ? t.taobao : t.supplierPlatform, t.aliexpress],
+                  selected: _source,
+                  onChanged: (s) => setState(() => _source = s),
+                ),
+                const SizedBox(height: 4),
+                Text(hint, style: muted),
+                const SizedBox(height: AppSpacing.md),
+              ],
               KField(
-                label: _source == ManualSource.aliexpress ? t.aliexpressLink : (_p.isNew ? t.taobaoLink : t.supplierLink),
+                label: _source == ManualSource.aliexpress
+                    ? t.aliexpressLink
+                    : (_p.isNew && widget.askSource ? t.taobaoLink : t.supplierLink),
                 child: TextField(
                   key: const Key('manual.link'),
                   controller: _link,
@@ -361,19 +377,11 @@ class _ManualFormState extends ConsumerState<_ManualForm> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              KField(
-                label: t.category,
-                child: DropdownButton<String>(
-                  key: const Key('manual.category'),
-                  isExpanded: true,
-                  value: _category,
-                  items: [
-                    DropdownMenuItem(value: '', child: Text(t.choose)),
-                    for (final c in widget.config.categories)
-                      DropdownMenuItem(value: c.id, child: Text(lang == 'ar' && c.ar.isNotEmpty ? c.ar : europeanText(c.en, lang) ?? c.en)),
-                  ],
-                  onChanged: (v) => setState(() => _category = v ?? ''),
-                ),
+              CategoryField(
+                fieldKey: const Key('manual.category'),
+                categories: widget.config.categories,
+                value: _category,
+                onChanged: (v) => setState(() => _category = v),
               ),
               const SizedBox(height: AppSpacing.sm),
               KField(

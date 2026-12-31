@@ -146,6 +146,7 @@ void main() {
     await signIn(tester, app);
     await waitFor(tester, () => registered(app));
     await tester.runAsync(() => app.container.read(pushChoiceProvider.notifier).change(false));
+    await tester.pumpAndSettle(); // let the bell's request finish
     expect(app.container.read(pushChoiceProvider), isFalse);
     expect(app.container.read(pushNotificationServiceProvider)?.registeredToken, isNull);
   });

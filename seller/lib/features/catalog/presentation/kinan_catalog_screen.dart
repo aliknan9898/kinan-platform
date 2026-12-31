@@ -13,19 +13,21 @@ import '../../../l10n/seller_localizations.dart';
 import '../../products/products_module.dart';
 import '../catalog_module.dart';
 import '../domain/kinan_catalog.dart';
-import 'catalog_add_screen.dart';
 
 /// Website `catalogPage()`: search, department, a grid of Kinan's products with the Kinan price, "Add to my shop".
 class KinanCatalogScreen extends ConsumerStatefulWidget {
-  const KinanCatalogScreen({super.key});
+  const KinanCatalogScreen({super.key, this.query = ''});
+
+  /// The search it opens with.
+  final String query;
 
   @override
   ConsumerState<KinanCatalogScreen> createState() => _KinanCatalogScreenState();
 }
 
 class _KinanCatalogScreenState extends ConsumerState<KinanCatalogScreen> {
-  final _search = TextEditingController();
-  CatalogQuery _query = (q: '', dept: '', page: 1);
+  late final _search = TextEditingController(text: widget.query);
+  late CatalogQuery _query = (q: widget.query, dept: '', page: 1);
 
   @override
   void dispose() {

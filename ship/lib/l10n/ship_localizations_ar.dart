@@ -405,4 +405,193 @@ class ShipLocalizationsAr extends ShipLocalizations {
 
   @override
   String get orEmail => 'أو بالبريد الإلكتروني وكلمة المرور';
+
+  @override
+  String get stShort => 'مخزني';
+
+  @override
+  String get stTitle => 'طرودي في مستودعات KINAN';
+
+  @override
+  String get stEmpty => 'لا توجد طرود في مستودعاتنا بعد.';
+
+  @override
+  String get stSend => 'أرسله';
+
+  @override
+  String get stReady => 'جاهز للإرسال';
+
+  @override
+  String get stBooked => 'محجوز عبر Kinan Ship';
+
+  @override
+  String get stService => 'توجد خدمة جارية عليه';
+
+  @override
+  String get stMeasure => 'يجب أن يقيسه المستودع أولًا';
+
+  @override
+  String get stRepack => 'يعيد المستودع تغليفه';
+
+  @override
+  String get stSupport => 'راسل الدعم';
+
+  @override
+  String get stRepackAll => 'نعيد تغليف كل طرد بتغليف KINAN قبل خروجه.';
+
+  @override
+  String get stInspection => 'فحص بالصور';
+
+  @override
+  String get stInspectionText => 'نفتح طردًا واحدًا ونفحصه ونرسل لك صوره.';
+
+  @override
+  String get stCombine => 'اجمعها في صندوق واحد';
+
+  @override
+  String get stCombineText => 'نضع طردين أو أكثر في صندوق واحد، فتدفع الشحن مرة واحدة.';
+
+  @override
+  String get stPerParcel => 'لكل طرد';
+
+  @override
+  String get stFree => 'مجاني';
+
+  @override
+  String get stContinue => 'متابعة';
+
+  @override
+  String get stChooseOne => 'اختر طردًا واحدًا';
+
+  @override
+  String get stChooseMore => 'اختر طردين أو أكثر';
+
+  @override
+  String get stNote => 'ملاحظة للمستودع (اختياري)';
+
+  @override
+  String get stServices => 'خدماتك';
+
+  @override
+  String get stPhoto => 'صورة الفحص';
+
+  @override
+  String get stLooksRight => 'كل شيء صحيح';
+
+  @override
+  String get stWrong => 'هناك مشكلة';
+
+  @override
+  String get stWhatWrong => 'ما المشكلة؟';
+
+  @override
+  String get stSendTeam => 'أرسل إلى فريقنا';
+
+  @override
+  String get stCancelAsked => 'طلبت الإلغاء. يلغي فريقنا الخدمة ويعيد لك المبلغ.';
+
+  @override
+  String get stCancelService => 'ألغِ هذه الخدمة';
+
+  @override
+  String get stCancelServiceAsk => 'إلغاء هذه الخدمة؟';
+
+  @override
+  String get stKeep => 'تراجع';
+
+  @override
+  String get stWarehouse => 'المستودع';
+
+  @override
+  String get coTitle => 'اجمع طرودي في صندوق واحد';
+
+  @override
+  String get coIntro => 'اشترِ من عدة متاجر في الصين وأرسل كل شيء إلى مستودع واحد. ننتظر طرودك ونجمعها في صندوق واحد ونعرض لك أفضل خط.';
+
+  @override
+  String get coHere => 'الطرود لدينا:';
+
+  @override
+  String get coComing => 'في الطريق:';
+
+  @override
+  String get coComplete => 'وصل كل ما كنت تنتظره.';
+
+  @override
+  String get coWaited => 'انتهت أطول مدة انتظار اخترتها.';
+
+  @override
+  String get coStorage => 'التخزين المجاني على وشك الانتهاء أو انتهى.';
+
+  @override
+  String get coFull => 'امتلأ الصندوق.';
+
+  @override
+  String get coFreeUntil => 'التخزين المجاني حتى:';
+
+  @override
+  String get coBest => 'أفضل خط الآن:';
+
+  @override
+  String get coSave => 'في صندوق واحد توفّر نحو';
+
+  @override
+  String get coLeaves => 'المغادرة:';
+
+  @override
+  String get coEstimate => 'تقدير للشحن فقط. يظهر السعر النهائي قبل الدفع.';
+
+  @override
+  String get coPack => 'اجمعها في صندوق واحد';
+
+  @override
+  String get coLine => 'اختر خط الشحن';
+
+  @override
+  String get coStop => 'إيقاف التجميع';
+
+  @override
+  String get coStopAsk => 'هل تريد إيقاف التجميع؟ تبقى طرودك في المستودع.';
+
+  @override
+  String get coDeliverTo => 'التوصيل إلى';
+
+  @override
+  String get coHowMany => 'كم طردًا؟ (اختياري)';
+
+  @override
+  String get coLongest => 'أطول انتظار بالأيام';
+
+  @override
+  String get coStart => 'ابدأ التجميع';
+
+  @override
+  String get storedParcel => 'طرد في مستودعاتنا';
+
+  @override
+  String get storedNote => 'وزن مستودعنا هذا الطرد وقاسه، وسيسلّمه لشركة الشحن.';
+
+  @override
+  String get storedOther => 'أرسل طردًا آخر بدلًا منه';
+
+  @override
+  String get storedSender => 'المرسل هو مستودعنا. نرسل إليك الفاتورة ورقم التتبع بالبريد.';
+
+  @override
+  String get storedHandover => 'يسلّم مستودعنا الطرد لشركة الشحن';
+
+  @override
+  String get kinanWarehouse => 'مستودع Kinan';
+
+  @override
+  String get noWarehouse => 'بدون';
+
+  @override
+  String get cancelBooking => 'ألغِ هذا الحجز';
+
+  @override
+  String get cancelBookingAsk => 'إلغاء هذا الحجز؟';
+
+  @override
+  String get cancelBookingAsked => 'طلبت الإلغاء. يلغي فريقنا الحجز ويعيد إليك المبلغ.';
 }

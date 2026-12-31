@@ -107,6 +107,25 @@ class _BookingStatusScreenState extends ConsumerState<BookingStatusScreen> with 
     }
   }
 
+  Future<void> _cancel() async {
+    final t = ShipLocalizations.of(context);
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        content: Text(t.cancelBookingAsk),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(t.stKeep)),
+          TextButton(key: const Key('status.cancel.yes'), onPressed: () => Navigator.pop(c, true), child: Text(t.cancelBooking)),
+        ],
+      ),
+    );
+    if (yes != true || !mounted) return;
+    await _run('cancel', () async {
+      final b = await ref.read(bookingsRepositoryProvider).cancel(widget.saved.ref, widget.saved.token);
+      if (mounted) setState(() => _booking = b);
+    });
+  }
+
   Rect _origin(BuildContext c) {
     final box = c.findRenderObject() as RenderBox?;
     return box == null ? Rect.zero : box.localToGlobal(Offset.zero) & box.size;
@@ -319,6 +338,21 @@ class _BookingStatusScreenState extends ConsumerState<BookingStatusScreen> with 
           ),
           const SizedBox(height: AppSpacing.xs),
           Text(t.demoPayHint, style: type.body(size: 13, color: k.muted)),
+        ],
+        if (b.cancelRequested && const {'paid', 'attention'}.contains(b.status)) ...[
+          const SizedBox(height: AppSpacing.md),
+          KNextStep(child: Text(t.cancelBookingAsked, style: type.body(size: 13))),
+        ],
+        if (b.canCancel) ...[
+          const SizedBox(height: AppSpacing.md),
+          KButton(
+            key: const Key('status.cancel'),
+            label: t.cancelBooking,
+            small: true,
+            variant: KButtonVariant.ghost,
+            busy: _working == 'cancel',
+            onPressed: _cancel,
+          ),
         ],
         if (b.demo) ...[const SizedBox(height: AppSpacing.md), Text(t.demoNotice, style: type.body(size: 13, color: k.marigoldInk))],
         if (_actionError != null) ...[const SizedBox(height: AppSpacing.md), KErrorText(_actionError!, key: const Key('status.error'))],

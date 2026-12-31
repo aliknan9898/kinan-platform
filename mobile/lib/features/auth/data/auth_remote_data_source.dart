@@ -25,8 +25,14 @@ class AuthRemoteDataSource {
   Future<SessionPayload> login(String email, String password) async =>
       _session(await _api.post<Map<String, dynamic>>('auth/login', data: {'email': email, 'password': password}, options: _anonymous));
 
-  Future<void> register({required String email, required String password, required String name}) =>
-      _api.post<dynamic>('auth/register', data: {'email': email, 'password': password, 'name': name, 'role': 'buyer'}, options: _anonymous);
+  Future<void> register({required String email, required String password, required String name, String? code}) => _api.post<dynamic>(
+    'auth/register',
+    data: {'email': email, 'password': password, 'name': name, 'role': 'buyer', 'code': ?code},
+    options: _anonymous,
+  );
+
+  Future<void> emailCode(String email, String lang) =>
+      _api.post<dynamic>('auth/email/start', data: {'email': email, 'lang': lang}, options: _anonymous);
 
   Future<void> phoneStart(String phone, String lang) =>
       _api.post<dynamic>('auth/phone/start', data: {'phone': phone, 'lang': lang}, options: _anonymous);

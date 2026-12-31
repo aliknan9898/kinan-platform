@@ -379,9 +379,6 @@ class SellerLocalizationsEn extends SellerLocalizations {
   String get productsEmptyFiltered => 'Nothing in this list';
 
   @override
-  String get addOnWeb => 'Add product on the website';
-
-  @override
   String get productsReviewNote =>
       'New products and changes to titles, descriptions or photos are reviewed by Kinan before buyers see them. Price changes go live right away.';
 
@@ -1098,9 +1095,6 @@ class SellerLocalizationsEn extends SellerLocalizations {
   String get addProduct => 'Add product';
 
   @override
-  String get importOnWeb => 'Import from a supplier link (website)';
-
-  @override
   String orderCost(String cost) {
     return 'cost ¥$cost';
   }
@@ -1137,4 +1131,126 @@ class SellerLocalizationsEn extends SellerLocalizations {
   @override
   String get orderPrivacyNote =>
       'Warehouse address only — the buyer’s name and address are never shared with you. Supplier parcels go to Kinan’s warehouse.';
+
+  @override
+  String get addFromLink => 'Add from a product link';
+
+  @override
+  String get productLink => 'Product link';
+
+  @override
+  String get linkSuppliers => 'Kinan, Taobao, Tmall, AliExpress, CJdropshipping, Banggood or another shop’s page.';
+
+  @override
+  String get getProductDetails => 'Get product details';
+
+  @override
+  String get pasteValidLink => 'Paste a valid product link.';
+
+  @override
+  String get pasteKinanProductPage => 'Paste the link of a product page on kinan.shop.';
+
+  @override
+  String get kinanNotForResale => 'This Kinan product is not available for resale.';
+
+  @override
+  String get supplierImportOff => 'Supplier import is disabled for this account.';
+
+  @override
+  String get supplierUnavailable => 'Supplier connection is unavailable.';
+
+  @override
+  String get alreadyHaveProduct => 'You already have this product — opening it';
+
+  @override
+  String get sourcePrice => 'Source price';
+
+  @override
+  String get continueManually => 'Continue to manual review';
+
+  @override
+  String get searchToAdd => 'Or search for products to add';
+
+  @override
+  String get searchToAddHint => 'Keywords, e.g. desk lamp';
+
+  @override
+  String get editBeforePublishing => 'Edit before publishing';
+
+  @override
+  String shipsFromWarehouse(String name) {
+    return 'Ships from the $name warehouse';
+  }
+
+  @override
+  String get clearTitleHint => 'Write a clear English title. Supplier titles are often in Chinese and full of keywords.';
+
+  @override
+  String get noSupplierPhotos =>
+      'This item comes from the supplier’s general catalog, so its original photos can’t be used. Add your own photos — buyers won’t see the product without them.';
+
+  @override
+  String get ownPhotoLinks => 'Your own photos (one https link per line, shown first)';
+
+  @override
+  String get ownPhotosConfirm => 'I own these photos or have permission to use them.';
+
+  @override
+  String get confirmPhotoRights => 'Confirm that you own the photos, or remove them.';
+
+  @override
+  String get addOwnPhoto => 'Add at least one photo of your own for this product.';
+
+  @override
+  String get marginLabel => 'Margin';
+
+  @override
+  String get uploadSpreadsheet => 'Upload a spreadsheet';
+
+  @override
+  String get csvIntro => 'Many products at once from Excel or Google Sheets (saved as CSV).';
+
+  @override
+  String get csvColumns =>
+      'Columns: title, price, stock, option, cost_cny, category, weight_kg, source_link, image_urls, description. Rows with the same title become one product with options. Leave the price empty to use your markup on cost_cny.';
+
+  @override
+  String get csvTemplate => 'Download template';
+
+  @override
+  String get csvChoose => 'Choose CSV file';
+
+  @override
+  String get csvNoRows => 'No rows found. Check that the first line has the column names.';
+
+  @override
+  String csvTooMany(String max) {
+    return 'Up to $max rows at a time. Split the file and upload the parts one by one.';
+  }
+
+  @override
+  String get csvNotText => 'This file can’t be read. Save the sheet as CSV (UTF-8), up to 2 MB, and choose it again.';
+
+  @override
+  String csvFound(String name, String rows, String products) {
+    return '$name: rows: $rows, products: $products';
+  }
+
+  @override
+  String get csvUnsure => 'No answer came back, so some products may have been added. Check your products before uploading the file again.';
+
+  @override
+  String csvCreated(String count) {
+    return 'Products sent for review: $count';
+  }
+
+  @override
+  String csvFailed(String count) {
+    return 'Products with problems: $count';
+  }
+
+  @override
+  String csvRow(String row, String title, String error) {
+    return 'Row $row, $title: $error';
+  }
 }

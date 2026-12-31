@@ -376,9 +376,6 @@ class SellerLocalizationsAr extends SellerLocalizations {
   String get productsEmptyFiltered => 'لا شيء في هذه القائمة';
 
   @override
-  String get addOnWeb => 'أضف منتجًا من الموقع';
-
-  @override
   String get productsReviewNote =>
       'تراجع Kinan المنتجات الجديدة وأي تغيير في العناوين أو الأوصاف أو الصور قبل أن يراها المشترون. تغييرات الأسعار تظهر فوراً.';
 
@@ -1091,9 +1088,6 @@ class SellerLocalizationsAr extends SellerLocalizations {
   String get addProduct => 'إضافة منتج';
 
   @override
-  String get importOnWeb => 'استيراد من رابط مورد (على الموقع)';
-
-  @override
   String orderCost(String cost) {
     return 'التكلفة ¥$cost';
   }
@@ -1129,4 +1123,125 @@ class SellerLocalizationsAr extends SellerLocalizations {
 
   @override
   String get orderPrivacyNote => 'عنوان المستودع فقط — لا نشارك معك اسم المشتري ولا عنوانه. طرود المورّد تُرسل إلى مستودع Kinan.';
+
+  @override
+  String get addFromLink => 'الإضافة من رابط منتج';
+
+  @override
+  String get productLink => 'رابط المنتج';
+
+  @override
+  String get linkSuppliers => 'Kinan أو Taobao أو Tmall أو AliExpress أو CJdropshipping أو Banggood أو صفحة متجر آخر.';
+
+  @override
+  String get getProductDetails => 'جلب بيانات المنتج';
+
+  @override
+  String get pasteValidLink => 'الصق رابط منتج صالحًا.';
+
+  @override
+  String get pasteKinanProductPage => 'الصق رابط صفحة منتج من kinan.shop.';
+
+  @override
+  String get kinanNotForResale => 'هذا المنتج من Kinan غير متاح لإعادة البيع.';
+
+  @override
+  String get supplierImportOff => 'الاستيراد من الموردين غير مفعّل لهذا الحساب.';
+
+  @override
+  String get supplierUnavailable => 'اتصال المورد غير متاح.';
+
+  @override
+  String get alreadyHaveProduct => 'لديك هذا المنتج مسبقاً — جارٍ فتحه';
+
+  @override
+  String get sourcePrice => 'السعر في الموقع الأصلي';
+
+  @override
+  String get continueManually => 'متابعة المراجعة اليدوية';
+
+  @override
+  String get searchToAdd => 'أو ابحث عن منتجات لإضافتها';
+
+  @override
+  String get searchToAddHint => 'كلمات البحث، مثال: مصباح مكتب';
+
+  @override
+  String get editBeforePublishing => 'عدّل قبل النشر';
+
+  @override
+  String shipsFromWarehouse(String name) {
+    return 'يُشحن من مستودع $name';
+  }
+
+  @override
+  String get clearTitleHint => 'اكتب عنواناً واضحاً. عناوين المورد غالباً بالصينية ومليئة بالكلمات المفتاحية.';
+
+  @override
+  String get noSupplierPhotos => 'هذا المنتج من كتالوج المورد العام، فلا يمكن استخدام صوره. أضف صورك — لن يرى المشترون المنتج بدونها.';
+
+  @override
+  String get ownPhotoLinks => 'صورك الخاصة (رابط https في كل سطر، تظهر أولاً)';
+
+  @override
+  String get ownPhotosConfirm => 'أملك هذه الصور أو لديّ إذن باستخدامها.';
+
+  @override
+  String get confirmPhotoRights => 'أكّد أنك تملك الصور، أو احذفها.';
+
+  @override
+  String get addOwnPhoto => 'أضف صورة واحدة على الأقل من صورك لهذا المنتج.';
+
+  @override
+  String get marginLabel => 'الهامش';
+
+  @override
+  String get uploadSpreadsheet => 'رفع ملف جدول';
+
+  @override
+  String get csvIntro => 'منتجات كثيرة دفعة واحدة من Excel أو Google Sheets (بصيغة CSV).';
+
+  @override
+  String get csvColumns =>
+      'الأعمدة: title وprice وstock وoption وcost_cny وcategory وweight_kg وsource_link وimage_urls وdescription. الصفوف ذات العنوان نفسه تصبح منتجاً واحداً بخيارات. اترك السعر فارغاً لتطبيق هامشك على cost_cny.';
+
+  @override
+  String get csvTemplate => 'تحميل النموذج';
+
+  @override
+  String get csvChoose => 'اختر ملف CSV';
+
+  @override
+  String get csvNoRows => 'لم نجد أي صفوف. تأكد من أن السطر الأول يحتوي على أسماء الأعمدة.';
+
+  @override
+  String csvTooMany(String max) {
+    return 'حتى $max صف في المرة الواحدة. قسّم الملف وارفع أجزاءه واحداً تلو الآخر.';
+  }
+
+  @override
+  String get csvNotText => 'تعذّرت قراءة هذا الملف. احفظ الجدول بصيغة CSV (UTF-8) وبحجم لا يتجاوز 2 ميغابايت ثم اختره من جديد.';
+
+  @override
+  String csvFound(String name, String rows, String products) {
+    return '$name: الصفوف: $rows، المنتجات: $products';
+  }
+
+  @override
+  String get csvUnsure => 'لم يصل رد، وقد تكون بعض المنتجات أُضيفت. راجع منتجاتك قبل رفع الملف مرة أخرى.';
+
+  @override
+  String csvCreated(String count) {
+    return 'منتجات أُرسلت للمراجعة: $count';
+  }
+
+  @override
+  String csvFailed(String count) {
+    return 'منتجات بها مشاكل: $count';
+  }
+
+  @override
+  String csvRow(String row, String title, String error) {
+    return 'الصف $row، $title: $error';
+  }
 }
