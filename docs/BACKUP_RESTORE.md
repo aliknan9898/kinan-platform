@@ -4,13 +4,19 @@
 
 | Copy | Where | Contents | Encrypted | Frequency |
 |---|---|---|---|---|
-| Off-site backup (`src/services/backup.js`) | Private Cloudflare R2 bucket `kinan-backups`, folder `db/YYYY-MM-DD/` | Every collection, including identity-document photos | Yes: AES-256-GCM | Daily at 02:00 UTC, plus on demand |
-| Email backup (`ops.dailyBackup`) | The owner's inbox | Every collection except identity-document photos | No: a `.zip` file | Daily at 02:00 UTC |
+| Off-site backup (`src/services/backup.js`) | Private Cloudflare R2 bucket `kinan-backups`, folder `db/YYYY-MM-DD/` | Every collection, including identity-document photos | Yes: AES-256-GCM | Daily from 02:00 UTC, plus on demand |
+| Email backup (`ops.dailyBackup`) | The owner's inbox | Every collection except identity-document photos | No: a `.zip` file | Only without the off-site backup and up to 20,000 records. Production has more, so it gets **no** email copy |
 | Admin download (`GET /api/admin/backup`) | The owner's device | Every collection | No | On demand |
 | Product photos | R2 bucket `R2_BUCKET` (public, e.g. `img.kinan.shop`) | Image files. The backup holds only the link map (`media`) | — | Copied as products are imported |
 
-The off-site file is portable. It holds the JSON `{ app, version, at, collections }`, gzipped and encrypted with this layout:
-`"KNB1" | iv (12 bytes) | GCM tag (16 bytes) | ciphertext`. Reading it needs Node.js and the key, not Kinan's code.
+The off-site file is portable: text lines, gzipped and encrypted with this layout:
+`"KNB2" | iv (12 bytes) | ciphertext | GCM tag (16 bytes)`. The first line is `{ app, version, at, counts }`, then one line
+`["collection", document]` per record, and the last line is `{ "end": <records> }`. Reading it needs Node.js and the key, not
+Kinan's code. Older files (`"KNB1" | iv | tag | ciphertext` of one JSON document) can still be restored.
+
+The backup is written and uploaded in parts of 8 MB while the site keeps working. It shows the data at the moment it started. A
+failed upload is removed from the bucket. **Recommended:** an R2 lifecycle rule that aborts incomplete multipart uploads after 1 day,
+in case the server stops half-way.
 
 ## Setup (owner, one time)
 
@@ -82,6 +88,21 @@ The off-site file is portable. It holds the JSON `{ app, version, at, collection
 - It refuses any target that already has data.
 
 **Restoring production:** this is an owner decision. Suspend the web service, create a new database, restore into it, run the reconcile, then point `DATABASE_URL` at it. Never overwrite the live database in place.
+
+## Measured (synthetic data, 31 Dec 2026)
+
+240,000 records, Node.js with the live server's heap limit, a fake bucket:
+
+| | Before | Now |
+|---|---|---|
+| Off-site backup: extra memory | about 930 MB | about 150 MB |
+| Off-site backup: site not answering | about 7 s | at most 35 ms at a time |
+| Email copy | 13 s without answering, then not sent (64 MB, the limit is 8 MB) | not attempted |
+
+The real data and the real R2 upload were not measured. Compare with the `[backup]` log line of the first live run.
+
+A restore needs a computer or a staging service with enough memory for the whole store (4 GB for the current data), and staging
+**PostgreSQL**: the local folder option rewrites a file for every record and is only for small stores.
 
 ## Measured (synthetic data, 21 Nov 2026)
 

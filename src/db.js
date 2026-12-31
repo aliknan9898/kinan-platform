@@ -378,14 +378,18 @@ function collection(name, prefix) {
   };
 }
 
-/** Everything except sign-in sessions and one-time tokens, for backups. */
-function exportAll() {
-  const skip = new Set(['sessions', 'tokens', 'oauth_states', 'inbox']);
-  return Object.fromEntries(COLLECTIONS.filter(([n]) => !skip.has(n)).map(([n]) => [n, clone(load(n))]));
-}
+/** Sign-in sessions, one-time tokens and received webhooks are not part of a backup. */
+const NOT_BACKED_UP = new Set(['sessions', 'tokens', 'oauth_states', 'inbox']);
+/**
+ * What a backup contains at this moment, without copying the documents: { collection: [live documents] }. READ ONLY. A
+ * change replaces a document instead of editing it, so the lists stay as they were at this moment while they are written out.
+ */
+function backupView() { return Object.fromEntries(COLLECTIONS.filter(([n]) => !NOT_BACKED_UP.has(n)).map(([n]) => [n, load(n).slice()])); }
+/** The same as a full copy. Needs as much memory again as the whole store: small stores and tests only. */
+function exportAll() { return clone(backupView()); }
 
 module.exports = {
-  id, init, flush, close, exportAll, version,
+  id, init, flush, close, exportAll, backupView, version,
   get mode() { return pool ? 'postgres' : 'json'; },
   pgPool: () => pool, // for the scheduled-jobs lock (src/jobOwner.js); null in JSON mode
   pendingWrites: () => pending.size,

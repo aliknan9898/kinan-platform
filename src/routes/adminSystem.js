@@ -12,7 +12,7 @@ const mailer = require('../mailer');
 const ops = require('../services/ops');
 const { httpError } = require('../auth');
 const adminMail = require('../services/adminMail');
-const { r, STAFF, OPERATOR, ADMIN, requireOwner } = require('../http/router');
+const { r, STAFF, OPERATOR, ADMIN, requireOwner, STREAMING } = require('../http/router');
 const { readJson } = require('../http/respond');
 const { throttleLight } = require('../http/request');
 
@@ -81,7 +81,15 @@ r('DELETE', '/api/admin/verify-files/:name', ADMIN, async ({ params }) => {
   const cur = db.settings.get('verify_files'); if (!cur) return { ok: true };
   const files = { ...cur.files }; delete files[params.name]; db.settings.update('verify_files', { files }); return { ok: true };
 });
-r('GET', '/api/admin/backup', ADMIN, async ({ res }) => { const f = ops.backupFile(); res.writeHead(200, { 'Content-Type': 'application/gzip', 'Content-Disposition': `attachment; filename="${f.name}"`, 'Content-Length': f.body.length, 'Cache-Control': 'no-store' }); res.end(f.body); });
+// Written piece by piece: a complete copy in memory could stop the server
+r('GET', '/api/admin/backup', ADMIN, async ({ res }) => {
+  res.writeHead(200, { 'Content-Type': 'application/gzip', 'Content-Disposition': `attachment; filename="kinan-backup-${new Date().toISOString().slice(0, 10)}.json.gz"`, 'Cache-Control': 'no-store' });
+  try { await require('stream/promises').pipeline(require('../services/backup').downloadStream(), res); } catch (e) {
+    console.warn('[backup] download stopped:', e.message);
+    res.destroy();
+    return STREAMING; // the answer has already started: nothing more can be sent
+  }
+});
 r('GET', '/api/admin/backup/offsite', ADMIN, async () => ({ ...require('../services/backup').status(), check: await require('../services/backup').checkBucket() }));
 r('POST', '/api/admin/backup/offsite', ADMIN, async () => require('../services/backup').run({ reason: 'manual' })); // e.g. right before a migration
 r('POST', '/api/admin/backup/email', ADMIN, async () => { const k = `backup:${new Date().toISOString().slice(0, 10)}`; for (const m of db.mail.all((x) => x.key === k)) db.mail.remove(m.id); return { ...(await ops.dailyBackup()), to: ops.backupRecipient() }; });

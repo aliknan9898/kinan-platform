@@ -59,8 +59,9 @@ Production has run with `RUN_JOBS=0` and `IMPORT_JOBS=1`: only the catalogue job
 time. Each step changes a production variable in Render and needs the owner's approval.
 
 1. **Count what waits:** `DATABASE_URL=… node scripts/jobs-backlog.js`. It is read-only and prints counts only.
-2. **`JOB_GROUPS=backups,cleanup`:** the nightly email copy and, once its keys are set, the encrypted R2 copy. Wait for one good
-   copy (`backup_last`, Admin → Backup & Data) and test a restore (`BACKUP_RESTORE.md`).
+2. **`JOB_GROUPS=backups,cleanup`:** first set the R2 backup keys (`BACKUP_RESTORE.md`, Setup) and make one backup by hand with Admin →
+   Backup. Without those keys this group makes no backup of a store this size; it only sends a daily warning. After the first
+   automatic copy (`[backup] daily: …` in the logs), test a restore.
 3. **`JOB_GROUPS=backups,cleanup,payments`:** finishes stored Stripe events and checks unpaid card orders from the last 3 days. A payment
    found this way does what any payment does: it buys from the supplier and emails the customer. Look at the count of
    `stripe_events` and `unpaid_card_recent` first; orders older than 3 days are compared with Stripe by hand.

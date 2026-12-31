@@ -50,8 +50,23 @@ function backupRecipient() {
   return process.env.BACKUP_EMAIL || config.adminGoogleEmails?.[0] || config.bootstrapAdminEmail || '';
 }
 
-/** Emails today's backup to the owner once a day (Brevo attachments up to ~8 MB). */
+/** Above this many records the emailed copy is not made: it needs several copies of the whole store in memory. */
+const EMAIL_BACKUP_MAX = 20000;
+/**
+ * Emails today's backup to the owner once a day (Brevo attachments up to ~8 MB). Only for a small store without the
+ * encrypted off-site backup (services/backup.js), which replaces it: the email is not encrypted.
+ */
 async function dailyBackup() {
+  if (require('./backup').enabled()) return { skipped: 'The encrypted off-site backup is on: no copy is emailed' };
+  const records = Object.values(db.backupView()).reduce((n, docs) => n + docs.length, 0);
+  if (records > EMAIL_BACKUP_MAX) {
+    const id = `backup_too_big:${day()}`;
+    if (!db.settings.get(id)) {
+      db.settings.insert({ id, at: Date.now() });
+      require('../push').telegram(`⚠️ No backup was made today: ${records} records are too many for email. Set up the encrypted off-site backup (Admin → Backup).`);
+    }
+    return { skipped: 'Too many records for email. Set up the encrypted off-site backup', records };
+  }
   const to = backupRecipient();
   if (!to || !mailer.enabled()) return { skipped: 'email not set up' };
   const key = `backup:${day()}`;
