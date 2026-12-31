@@ -27,7 +27,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version-file: package.json
-      - run: npm install --no-audit --no-fund
+      - run: npm ci --no-audit --no-fund
       - name: Start isolated development server
         run: |
           DATA_DIR="$(mktemp -d)" PORT=3000 npm start > "$RUNNER_TEMP/kinan-dev.log" 2>&1 &

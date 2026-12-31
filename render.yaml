@@ -9,7 +9,8 @@ services:
     branch: main
     buildCommand: npm install
     startCommand: npm start
-    autoDeploy: true
+    autoDeployTrigger: checksPass # a merge goes live only once every GitHub check on that commit has passed
+    healthCheckPath: /healthz # the new version gets visitors only after it has loaded the data and answers
     envVars:
       - key: DATABASE_URL
         fromDatabase:

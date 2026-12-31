@@ -2,12 +2,14 @@
 
 ## How deployment works today
 
-- **Production service:** Render web service **kinan** (`srv-dbpdpl08v5cc73dvt3bg`). It builds from branch `main` with `autoDeploy: true`, so **every push or merge to `main` goes live within about 2 minutes.**
+- **Production service:** Render web service **kinan** (`srv-dbpdpl08v5cc73dvt3bg`). It builds from branch `main` with `autoDeployTrigger: checksPass`: a push or merge to `main` goes live once every GitHub check on that commit has passed.
 - **Database:** PostgreSQL `kinan-db`, the only database in the account. A deploy changes code only, never the data.
 - **CI:** GitHub Actions runs two workflows:
   - `test.yml` on every push and pull request: tests, syntax checks and the local staging smoke check.
   - `quality-gate.yml` on `main`: tests again.
-- **Deploy gate:** Render does not wait for CI. A red test does not stop a deploy, so merge only commits whose checks are green.
+- **Deploy gate:** Render waits for CI, and `/healthz` must answer before visitors reach the new version. `render.yaml` alone does not
+  change the live service while its Blueprint is paused: the owner sets both in Render → kinan → Settings (**Auto-Deploy: After CI
+  Checks Pass**, **Health Check Path: `/healthz`**). Until then a merge still goes live at once.
 - **Development branch:** `fix/chatgpt-security-db-ci-20261118`. Changes reach `main` only with the owner's approval for that change.
 
 ## Staging
