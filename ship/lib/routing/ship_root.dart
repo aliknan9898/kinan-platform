@@ -1,8 +1,11 @@
 // Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kinan_account/delete_account_screen.dart';
+import 'package:kinan_core/core/notifications/notifications_bell.dart';
 import 'package:kinan_core/core/preferences/app_preferences.dart';
 import 'package:kinan_core/core/ui/widgets.dart';
 import 'package:kinan_core/l10n/app_localizations.dart';
@@ -70,6 +73,11 @@ class ShipRoot extends ConsumerWidget {
   }
 }
 
+/// Every notification of Kinan Ship is about a parcel or a booking (`/ship#mine`, `/ship#storage`).
+void _openNotification(BuildContext context, String url) {
+  if (url.startsWith('/ship#')) unawaited(openMyBookings(context));
+}
+
 class ShipHome extends StatelessWidget {
   const ShipHome({super.key, required this.config});
   final ShipConfig config;
@@ -81,6 +89,7 @@ class ShipHome extends StatelessWidget {
       appBar: AppBar(
         title: const ShipBrand(),
         actions: [
+          KNotificationsBell(app: 'ship', onOpen: _openNotification),
           IconButton(
             key: const Key('home.bookings'),
             tooltip: t.myBookings,

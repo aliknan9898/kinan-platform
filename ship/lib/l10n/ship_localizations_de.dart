@@ -93,7 +93,8 @@ class ShipLocalizationsDe extends ShipLocalizations {
   String get fillIn => 'Geben Sie die Sendung ein, um Preise und Lieferzeiten zu sehen.';
 
   @override
-  String get noOffers => 'Kein Versanddienst bietet für diese Sendung eine verzollte Lieferung von Tür zu Tür an. Versuchen Sie kleinere oder leichtere Pakete.';
+  String get noOffers =>
+      'Kein Versanddienst bietet für diese Sendung eine verzollte Lieferung von Tür zu Tür an. Versuchen Sie kleinere oder leichtere Pakete.';
 
   @override
   String offersCount(num count, String kg) {
@@ -135,7 +136,8 @@ class ShipLocalizationsDe extends ShipLocalizations {
   String get bestValue => 'Bestes Preis-Leistungs-Verhältnis';
 
   @override
-  String get acceptDuties => 'Mir ist bewusst, dass Einfuhrzoll und Steuern nicht enthalten sind: Der Empfänger muss sie und eine Zollgebühr möglicherweise bei der Lieferung zahlen.';
+  String get acceptDuties =>
+      'Mir ist bewusst, dass Einfuhrzoll und Steuern nicht enthalten sind: Der Empfänger muss sie und eine Zollgebühr möglicherweise bei der Lieferung zahlen.';
 
   @override
   String get acceptExw => 'Mir ist bewusst, dass ich die nicht enthaltenen Leistungen selbst organisieren und bezahlen muss.';
@@ -203,7 +205,8 @@ class ShipLocalizationsDe extends ShipLocalizations {
   String get postcode => 'Postleitzahl';
 
   @override
-  String get noProhibited => 'Das Paket enthält keine verbotenen oder gefährlichen Güter (lose Batterien, brennbare Flüssigkeiten, Waffen, Bargeld, Medikamente ohne Rezept).';
+  String get noProhibited =>
+      'Das Paket enthält keine verbotenen oder gefährlichen Güter (lose Batterien, brennbare Flüssigkeiten, Waffen, Bargeld, Medikamente ohne Rezept).';
 
   @override
   String get acceptTerms => 'Ich akzeptiere die AGB und den Datenschutzhinweis.';
@@ -263,7 +266,8 @@ class ShipLocalizationsDe extends ShipLocalizations {
   String get payNow => 'Jetzt bezahlen';
 
   @override
-  String get payNowHint => 'Die Zahlung öffnet die sichere Seite von Stripe im Browser. Kehren Sie nach der Zahlung hierher zurück und aktualisieren Sie.';
+  String get payNowHint =>
+      'Die Zahlung öffnet die sichere Seite von Stripe im Browser. Kehren Sie nach der Zahlung hierher zurück und aktualisieren Sie.';
 
   @override
   String get demoPay => 'Bezahlen (Test, kein Geld)';
@@ -302,7 +306,8 @@ class ShipLocalizationsDe extends ShipLocalizations {
   String get staffOnly => 'Kinan Ship ist vorerst nur für Kinan-Personal geöffnet.';
 
   @override
-  String get notAllowed => 'Dieses Konto kann Kinan Ship noch nicht öffnen. Die Personalvorschau muss aktiviert sein, für ein Konto aus Admin, Einkauf, Finanzen, Support oder Lager.';
+  String get notAllowed =>
+      'Dieses Konto kann Kinan Ship noch nicht öffnen. Die Personalvorschau muss aktiviert sein, für ein Konto aus Admin, Einkauf, Finanzen, Support oder Lager.';
 
   @override
   String get signIn => 'Anmelden';
@@ -375,7 +380,8 @@ class ShipLocalizationsDe extends ShipLocalizations {
   String get deleteAccount => 'Konto löschen';
 
   @override
-  String get deleteNote => 'Kinan-Ship-Buchungen werden nicht storniert: Bereits gebuchte Pakete werden weiterhin zugestellt. Dieses Telefon vergisst sie, bewahren Sie daher vorher die Buchungs-E-Mails auf.';
+  String get deleteNote =>
+      'Kinan-Ship-Buchungen werden nicht storniert: Bereits gebuchte Pakete werden weiterhin zugestellt. Dieses Telefon vergisst sie, bewahren Sie daher vorher die Buchungs-E-Mails auf.';
 
   @override
   String get continueWithApple => 'Weiter mit Apple';

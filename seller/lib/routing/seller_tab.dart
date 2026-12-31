@@ -7,6 +7,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// on Products (it opens a sheet and is not a tab). The order of the values is the order of the tabs.
 enum SellerTab { dashboard, orders, products, earnings, account }
 
+/// The tab a Seller Center address opens (`/seller#/orders`), or null when only the website has that page.
+SellerTab? sellerTabOf(String url) => switch (url) {
+  '/seller' || '/seller#/' => SellerTab.dashboard,
+  '/seller#/orders' => SellerTab.orders,
+  '/seller#/products' => SellerTab.products,
+  '/seller#/earnings' => SellerTab.earnings,
+  _ => null,
+};
+
 final sellerTabProvider = NotifierProvider.autoDispose<SellerTabController, SellerTab>(SellerTabController.new);
 
 class SellerTabController extends Notifier<SellerTab> {

@@ -149,13 +149,16 @@ class ReelsLocalizationsFr extends ReelsLocalizations {
   String get whatLike => 'Qu’est-ce qui vous plaît ?';
 
   @override
-  String get pickThree => 'Choisissez-en au moins 3 pour que vos premiers reels vous correspondent. Modifiable à tout moment dans les réglages de Reels.';
+  String get pickThree =>
+      'Choisissez-en au moins 3 pour que vos premiers reels vous correspondent. Modifiable à tout moment dans les réglages de Reels.';
 
   @override
-  String get choicesOnDevice => 'Vos choix restent sur cet appareil jusqu’à votre connexion ; ils sont ensuite conservés avec votre compte Kinan.';
+  String get choicesOnDevice =>
+      'Vos choix restent sur cet appareil jusqu’à votre connexion ; ils sont ensuite conservés avec votre compte Kinan.';
 
   @override
-  String get choicesOnAccount => 'Vos choix sont conservés avec votre compte Kinan. Vous pouvez désactiver ou réinitialiser le fil personnalisé dans les réglages de Reels.';
+  String get choicesOnAccount =>
+      'Vos choix sont conservés avec votre compte Kinan. Vous pouvez désactiver ou réinitialiser le fil personnalisé dans les réglages de Reels.';
 
   @override
   String get continueLabel => 'Continuer';
@@ -177,7 +180,8 @@ class ReelsLocalizationsFr extends ReelsLocalizations {
   String get personalFeed => 'Fil personnalisé';
 
   @override
-  String get personalHint => 'Les reels suivent ce que vous regardez, aimez et achetez. Désactivé : les plus récents et les offres d’abord.';
+  String get personalHint =>
+      'Les reels suivent ce que vous regardez, aimez et achetez. Désactivé : les plus récents et les offres d’abord.';
 
   @override
   String get interests => 'Vos centres d’intérêt';

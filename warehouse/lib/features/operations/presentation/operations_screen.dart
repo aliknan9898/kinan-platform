@@ -2,6 +2,7 @@
 // Proprietary and confidential. See LICENSE.
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:kinan_core/core/notifications/notifications_bell.dart';
 import 'package:kinan_core/core/session/auth_state.dart';
 import 'package:kinan_core/core/theme/app_colors.dart';
 import 'package:kinan_core/core/theme/app_theme.dart';
@@ -126,6 +127,8 @@ class _OperationsScreenState extends ConsumerState<OperationsScreen> with Widget
       appBar: AppBar(
         title: const WarehouseBrand(),
         actions: [
+          // Its notifications are about this very page: opening one shows fresh queues.
+          KNotificationsBell(app: 'warehouse', onOpen: (_, _) => ref.read(overviewProvider.notifier).load().ignore()),
           IconButton(
             key: const Key('home.account'),
             tooltip: t.account,

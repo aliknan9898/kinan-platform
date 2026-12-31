@@ -494,5 +494,6 @@
   "aiConsentBody": "Um Produkte für Sie zu finden, sendet Kinan Ihre Eingaben und die ausgewählten Fotos an KI-Dienste: OpenAI, Anthropic oder Google. Geben Sie keine persönlichen Daten ein. KI-Antworten können falsch sein.",
   "aiConsentPrivacy": "Datenschutzerklärung lesen",
   "aiConsentAgree": "Zustimmen und fortfahren",
-  "aiNote": "KI-Antworten können falsch sein. Nachrichten gehen an OpenAI, Anthropic oder Google."
+  "aiNote": "KI-Antworten können falsch sein. Nachrichten gehen an OpenAI, Anthropic oder Google.",
+  "weeklyOffers": "Wochenangebote in der App"
 }

@@ -494,5 +494,6 @@
   "aiConsentBody": "Per trovare i prodotti, Kinan invia ciò che scrivi qui e le foto che scegli a servizi di IA: OpenAI, Anthropic o Google. Non inserire dati personali. Le risposte dell’IA possono essere sbagliate.",
   "aiConsentPrivacy": "Leggi l’informativa sulla privacy",
   "aiConsentAgree": "Accetta e continua",
-  "aiNote": "Le risposte dell’IA possono essere sbagliate. I messaggi vengono inviati a OpenAI, Anthropic o Google."
+  "aiNote": "Le risposte dell’IA possono essere sbagliate. I messaggi vengono inviati a OpenAI, Anthropic o Google.",
+  "weeklyOffers": "Offerte settimanali nell’app"
 }

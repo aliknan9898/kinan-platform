@@ -5,7 +5,7 @@ import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
 
-/// The translations for Spanish (`es`).
+/// The translations for Spanish Castilian (`es`).
 class AppLocalizationsEs extends AppLocalizations {
   AppLocalizationsEs([String locale = 'es']) : super(locale);
 
@@ -54,7 +54,8 @@ class AppLocalizationsEs extends AppLocalizations {
   String get deleteRemovedCards => 'Tarjetas de pago guardadas';
 
   @override
-  String get deleteRemovedOther => 'Tu lista de deseos, tu carrito, tus ajustes de notificaciones y todo lo que esta aplicación guarda en este teléfono';
+  String get deleteRemovedOther =>
+      'Tu lista de deseos, tu carrito, tus ajustes de notificaciones y todo lo que esta aplicación guarda en este teléfono';
 
   @override
   String get deleteRemovedReviews => 'Las reseñas que escribiste siguen en los productos, a nombre de “Cliente de Kinan”';
@@ -63,7 +64,8 @@ class AppLocalizationsEs extends AppLocalizations {
   String get deleteKeptHeading => 'Se conserva porque lo exige la ley británica';
 
   @override
-  String get deleteKeptBody => 'Los datos de pedidos y pagos finalizados, incluidos los de entrega, se conservan el tiempo que exige la ley fiscal y contable británica (normalmente 6 años). Ya no están vinculados a una cuenta a la que puedas acceder y solo se usan para cumplir obligaciones legales, como los registros de HMRC, los reembolsos y la prevención del fraude.';
+  String get deleteKeptBody =>
+      'Los datos de pedidos y pagos finalizados, incluidos los de entrega, se conservan el tiempo que exige la ley fiscal y contable británica (normalmente 6 años). Ya no están vinculados a una cuenta a la que puedas acceder y solo se usan para cumplir obligaciones legales, como los registros de HMRC, los reembolsos y la prevención del fraude.';
 
   @override
   String get deleteChecking => 'Comprobando tu cuenta…';
@@ -76,7 +78,12 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String deleteBlockedOrders(int count) {
-    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: 'Tienes $count pedidos en camino.', one: 'Tienes 1 pedido en camino.');
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Tienes $count pedidos en camino.',
+      one: 'Tienes 1 pedido en camino.',
+    );
     return '$_temp0 Podrás eliminar la cuenta cuando se entreguen o se cancelen.';
   }
 
@@ -366,7 +373,8 @@ class AppLocalizationsEs extends AppLocalizations {
   String get checkoutFailed => 'El pago no se ha completado. No se te ha cobrado nada.';
 
   @override
-  String get checkoutUnavailable => 'El pago con tarjeta no está disponible ahora. Tu pedido está guardado: puedes pagarlo desde tus pedidos.';
+  String get checkoutUnavailable =>
+      'El pago con tarjeta no está disponible ahora. Tu pedido está guardado: puedes pagarlo desde tus pedidos.';
 
   @override
   String get signInTitle => 'Inicia sesión para continuar';
@@ -853,7 +861,8 @@ class AppLocalizationsEs extends AppLocalizations {
   String get savedLabel => 'Guardado';
 
   @override
-  String get defaultReturnPolicy => 'Solo se aceptan devoluciones de artículos que lleguen dañados o distintos del anuncio. Contacta con el soporte de Kinan en los 7 días siguientes a la entrega, con fotos.';
+  String get defaultReturnPolicy =>
+      'Solo se aceptan devoluciones de artículos que lleguen dañados o distintos del anuncio. Contacta con el soporte de Kinan en los 7 días siguientes a la entrega, con fotos.';
 
   @override
   String get aboutProduct => 'Sobre este producto';
@@ -1524,7 +1533,8 @@ class AppLocalizationsEs extends AppLocalizations {
   String get onboardingDdpTitle => 'Aranceles incluidos, donde se indique';
 
   @override
-  String get onboardingDdpBody => 'Los productos marcados DDP muestran el precio completo al pagar: aranceles e impuestos incluidos, sin cargos en la entrega.';
+  String get onboardingDdpBody =>
+      'Los productos marcados DDP muestran el precio completo al pagar: aranceles e impuestos incluidos, sin cargos en la entrega.';
 
   @override
   String get onboardingCartTitle => 'Un carrito, muchas tiendas';
@@ -1553,7 +1563,8 @@ class AppLocalizationsEs extends AppLocalizations {
   String get aiConsentTitle => 'Antes de usar la IA';
 
   @override
-  String get aiConsentBody => 'Para encontrar productos, Kinan envía lo que escribes aquí y las fotos que eliges a servicios de IA: OpenAI, Anthropic o Google. No incluyas datos personales. Las respuestas de la IA pueden ser erróneas.';
+  String get aiConsentBody =>
+      'Para encontrar productos, Kinan envía lo que escribes aquí y las fotos que eliges a servicios de IA: OpenAI, Anthropic o Google. No incluyas datos personales. Las respuestas de la IA pueden ser erróneas.';
 
   @override
   String get aiConsentPrivacy => 'Leer la política de privacidad';
@@ -1563,4 +1574,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get aiNote => 'Las respuestas de la IA pueden ser erróneas. Los mensajes se envían a OpenAI, Anthropic o Google.';
+
+  @override
+  String get weeklyOffers => 'Ofertas semanales en la app';
 }

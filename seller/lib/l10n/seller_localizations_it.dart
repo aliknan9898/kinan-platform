@@ -64,7 +64,8 @@ class SellerLocalizationsIt extends SellerLocalizations {
   String get pickPage => 'Seleziona pagina';
 
   @override
-  String get bulkWarning => 'Rimuovere i prodotti selezionati? Gli acquirenti non li vedranno più. Gli ordini passati non cambiano. Anche le inserzioni eBay collegate potrebbero terminare.';
+  String get bulkWarning =>
+      'Rimuovere i prodotti selezionati? Gli acquirenti non li vedranno più. Gli ordini passati non cambiano. Anche le inserzioni eBay collegate potrebbero terminare.';
 
   @override
   String get supplierNotice => 'Collega il tuo account fornitore';
@@ -154,7 +155,8 @@ class SellerLocalizationsIt extends SellerLocalizations {
   String get npTitle => 'Scegli la tua password';
 
   @override
-  String get npBody => 'Hai effettuato l’accesso con una password temporanea. Scegline una nuova (almeno 10 caratteri) per aprire il tuo negozio.';
+  String get npBody =>
+      'Hai effettuato l’accesso con una password temporanea. Scegline una nuova (almeno 10 caratteri) per aprire il tuo negozio.';
 
   @override
   String get npCurrent => 'Password temporanea';
@@ -186,7 +188,8 @@ class SellerLocalizationsIt extends SellerLocalizations {
   }
 
   @override
-  String get termsCheck => 'Ho letto e accetto i Termini per i venditori e l’Informativa sulla privacy, e confermo che venderò solo prodotti legali, sicuri e autentici.';
+  String get termsCheck =>
+      'Ho letto e accetto i Termini per i venditori e l’Informativa sulla privacy, e confermo che venderò solo prodotti legali, sicuri e autentici.';
 
   @override
   String get termsRead => 'Leggi i Termini per i venditori';
@@ -204,13 +207,15 @@ class SellerLocalizationsIt extends SellerLocalizations {
   String get verifyReviewTitle => 'La tua richiesta è in esame';
 
   @override
-  String get verifyReviewBody => 'Kinan verifica i tuoi dati e documenti, di solito entro 1–2 giorni lavorativi. Ti scriveremo e potrai aggiungere prodotti appena il negozio sarà approvato.';
+  String get verifyReviewBody =>
+      'Kinan verifica i tuoi dati e documenti, di solito entro 1–2 giorni lavorativi. Ti scriveremo e potrai aggiungere prodotti appena il negozio sarà approvato.';
 
   @override
   String get verifyTitle => 'Conferma la tua identità';
 
   @override
-  String get verifyBody => 'Per la sicurezza dei clienti, ogni venditore conferma la propria identità prima di aprire un negozio. Bastano circa 3 minuti.';
+  String get verifyBody =>
+      'Per la sicurezza dei clienti, ogni venditore conferma la propria identità prima di aprire un negozio. Bastano circa 3 minuti.';
 
   @override
   String get verifyRejected => 'Correggi la tua richiesta';
@@ -225,7 +230,8 @@ class SellerLocalizationsIt extends SellerLocalizations {
   String get bannerPaused => 'Il tuo negozio è in pausa';
 
   @override
-  String get bannerPausedBody => 'Kinan ha disattivato per ora il tuo negozio: i tuoi prodotti sono nascosti agli acquirenti. Ordini e guadagni sono al sicuro. Contatta l’assistenza Kinan per riattivarlo.';
+  String get bannerPausedBody =>
+      'Kinan ha disattivato per ora il tuo negozio: i tuoi prodotti sono nascosti agli acquirenti. Ordini e guadagni sono al sicuro. Contatta l’assistenza Kinan per riattivarlo.';
 
   @override
   String get bannerSuspended => 'Il tuo negozio è sospeso';
@@ -377,7 +383,8 @@ class SellerLocalizationsIt extends SellerLocalizations {
   String get addOnWeb => 'Aggiungi un prodotto sul sito';
 
   @override
-  String get productsReviewNote => 'I nuovi prodotti e le modifiche a titolo, descrizione o foto sono verificati da Kinan prima di essere visibili. Le modifiche di prezzo sono immediate.';
+  String get productsReviewNote =>
+      'I nuovi prodotti e le modifiche a titolo, descrizione o foto sono verificati da Kinan prima di essere visibili. Le modifiche di prezzo sono immediate.';
 
   @override
   String get previous => 'Precedente';
@@ -613,7 +620,8 @@ class SellerLocalizationsIt extends SellerLocalizations {
   String get removeAllCancelled => 'Rimuovi tutti gli annullati dal mio elenco';
 
   @override
-  String get removeAllCancelledConfirm => 'Rimuovere tutti gli ordini annullati dall’elenco? Kinan conserva i dati; semplicemente non compariranno più qui.';
+  String get removeAllCancelledConfirm =>
+      'Rimuovere tutti gli ordini annullati dall’elenco? Kinan conserva i dati; semplicemente non compariranno più qui.';
 
   @override
   String removedCount(int count) {
@@ -848,7 +856,8 @@ class SellerLocalizationsIt extends SellerLocalizations {
   }
 
   @override
-  String get taobaoShipsWarehouse => 'Arriva al magazzino Kinan in Cina, viene controllato e poi spedito al cliente con gli altri articoli. Il costo è in CNY (¥).';
+  String get taobaoShipsWarehouse =>
+      'Arriva al magazzino Kinan in Cina, viene controllato e poi spedito al cliente con gli altri articoli. Il costo è in CNY (¥).';
 
   @override
   String get whereFrom => 'Da dove arriva?';
@@ -1125,5 +1134,6 @@ class SellerLocalizationsIt extends SellerLocalizations {
   String get navMore => 'Altro';
 
   @override
-  String get orderPrivacyNote => 'Solo l’indirizzo del magazzino: il nome e l’indirizzo dell’acquirente non ti vengono mai comunicati. I pacchi dei fornitori vanno al magazzino di Kinan.';
+  String get orderPrivacyNote =>
+      'Solo l’indirizzo del magazzino: il nome e l’indirizzo dell’acquirente non ti vengono mai comunicati. I pacchi dei fornitori vanno al magazzino di Kinan.';
 }

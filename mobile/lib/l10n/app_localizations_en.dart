@@ -21,8 +21,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get homeExpired =>
-      'Your session ended. Sign in again at checkout — you can keep browsing.';
+  String get homeExpired => 'Your session ended. Sign in again at checkout — you can keep browsing.';
 
   @override
   String get accountTitle => 'Account';
@@ -37,33 +36,28 @@ class AppLocalizationsEn extends AppLocalizations {
   String get deleteTitle => 'Delete your account';
 
   @override
-  String get deleteIntro =>
-      'Deleting your account is permanent. It cannot be undone.';
+  String get deleteIntro => 'Deleting your account is permanent. It cannot be undone.';
 
   @override
   String get deleteRemovedHeading => 'Deleted straight away';
 
   @override
-  String get deleteRemovedProfile =>
-      'Your profile: name, email address and phone number';
+  String get deleteRemovedProfile => 'Your profile: name, email address and phone number';
 
   @override
   String get deleteRemovedAddresses => 'Your saved delivery addresses';
 
   @override
-  String get deleteRemovedSignIn =>
-      'Your sign-in sessions and the link to Sign in with Apple or Google';
+  String get deleteRemovedSignIn => 'Your sign-in sessions and the link to Sign in with Apple or Google';
 
   @override
   String get deleteRemovedCards => 'Saved payment cards';
 
   @override
-  String get deleteRemovedOther =>
-      'Your wishlist, cart and notification settings, and everything stored in this app on this phone';
+  String get deleteRemovedOther => 'Your wishlist, cart and notification settings, and everything stored in this app on this phone';
 
   @override
-  String get deleteRemovedReviews =>
-      'Reviews you wrote stay on the products, shown as “Kinan customer”';
+  String get deleteRemovedReviews => 'Reviews you wrote stay on the products, shown as “Kinan customer”';
 
   @override
   String get deleteKeptHeading => 'Kept because UK law requires it';
@@ -76,8 +70,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get deleteChecking => 'Checking your account…';
 
   @override
-  String get deleteCheckFailed =>
-      'We couldn\'t check your account. Check your connection and try again.';
+  String get deleteCheckFailed => 'We couldn\'t check your account. Check your connection and try again.';
 
   @override
   String get retry => 'Try again';
@@ -94,8 +87,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get deleteBlockedReturns =>
-      'You have an open return. You can delete the account once it is finished.';
+  String get deleteBlockedReturns => 'You have an open return. You can delete the account once it is finished.';
 
   @override
   String deleteRefundBalanceNotice(String amount) {
@@ -106,8 +98,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get deleteRefundBalanceForfeit => 'I give up my refund balance';
 
   @override
-  String get deleteUnderstand =>
-      'I understand that my account will be deleted permanently';
+  String get deleteUnderstand => 'I understand that my account will be deleted permanently';
 
   @override
   String get deletePasswordLabel => 'Password';
@@ -116,8 +107,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get deletePasswordHelp => 'Enter your password to confirm it\'s you.';
 
   @override
-  String get deleteReauthHelp =>
-      'To confirm it\'s you, sign in again with the method you use for KINAN.';
+  String get deleteReauthHelp => 'To confirm it\'s you, sign in again with the method you use for KINAN.';
 
   @override
   String get deleteWithPassword => 'Delete my account';
@@ -147,34 +137,28 @@ class AppLocalizationsEn extends AppLocalizations {
   String get deleteDone => 'Your account has been deleted.';
 
   @override
-  String get deleteSessionEnded =>
-      'You\'ve been signed out. If your account still exists, sign in and try again.';
+  String get deleteSessionEnded => 'You\'ve been signed out. If your account still exists, sign in and try again.';
 
   @override
   String get deleteErrWrongPassword => 'That password isn\'t correct.';
 
   @override
-  String get deleteErrReauth =>
-      'Please confirm it\'s you again, then delete the account.';
+  String get deleteErrReauth => 'Please confirm it\'s you again, then delete the account.';
 
   @override
-  String get deleteErrMismatch =>
-      'That sign-in belongs to a different account. Use the account you are signed in with.';
+  String get deleteErrMismatch => 'That sign-in belongs to a different account. Use the account you are signed in with.';
 
   @override
-  String get deleteErrNotAllowed =>
-      'This account can\'t be deleted from the app. Please contact support.';
+  String get deleteErrNotAllowed => 'This account can\'t be deleted from the app. Please contact support.';
 
   @override
   String get deleteErrNotSignedIn => 'Sign in to delete your account.';
 
   @override
-  String get deleteErrFailed =>
-      'We couldn\'t reach KINAN. Your account may not have been deleted — try again.';
+  String get deleteErrFailed => 'We couldn\'t reach KINAN. Your account may not have been deleted — try again.';
 
   @override
-  String get deleteWebLink =>
-      'You can also delete your account on kinan.shop (Account → Delete account).';
+  String get deleteWebLink => 'You can also delete your account on kinan.shop (Account → Delete account).';
 
   @override
   String get linkSignInTitle => 'Sign in to view this';
@@ -216,8 +200,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notificationView => 'View';
 
   @override
-  String get errorNetwork =>
-      'No connection. Check your internet and try again.';
+  String get errorNetwork => 'No connection. Check your internet and try again.';
 
   @override
   String get errorGeneric => 'Something went wrong. Please try again.';
@@ -253,8 +236,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeEmpty => 'New products are on their way.';
 
   @override
-  String get homeTrust =>
-      'The price you see is the price you pay: import duties and VAT are included, nothing more to pay on delivery.';
+  String get homeTrust => 'The price you see is the price you pay: import duties and VAT are included, nothing more to pay on delivery.';
 
   @override
   String get searchHint => 'Search products or shops';
@@ -268,8 +250,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get productNotAvailable =>
-      'Not available for delivery to your country.';
+  String get productNotAvailable => 'Not available for delivery to your country.';
 
   @override
   String get productOutOfStock => 'Out of stock';
@@ -308,8 +289,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get returns14 => '14-day returns';
 
   @override
-  String get securePayment =>
-      'Secure payment with Apple Pay, Google Pay or card';
+  String get securePayment => 'Secure payment with Apple Pay, Google Pay or card';
 
   @override
   String get cartTitle => 'Cart';
@@ -327,15 +307,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cartSubtotal => 'Subtotal';
 
   @override
-  String get cartSubtotalNote =>
-      'Delivery and the final total are confirmed at checkout.';
+  String get cartSubtotalNote => 'Delivery and the final total are confirmed at checkout.';
 
   @override
   String get cartCheckout => 'Check out';
 
   @override
-  String get cartSyncPending =>
-      'Saved on this phone. It will sync with your account when you are back online.';
+  String get cartSyncPending => 'Saved on this phone. It will sync with your account when you are back online.';
 
   @override
   String get checkoutTitle => 'Checkout';
@@ -377,8 +355,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get checkoutEstimating => 'Calculating delivery…';
 
   @override
-  String get checkoutTotalNote =>
-      'Your card is charged the order total shown on the payment sheet.';
+  String get checkoutTotalNote => 'Your card is charged the order total shown on the payment sheet.';
 
   @override
   String get checkoutPay => 'Place order and pay';
@@ -387,20 +364,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get checkoutPaid => 'Payment received. Thank you!';
 
   @override
-  String get checkoutProcessing =>
-      'Your payment is being confirmed. Your order will update shortly.';
+  String get checkoutProcessing => 'Your payment is being confirmed. Your order will update shortly.';
 
   @override
-  String get checkoutCancelled =>
-      'Payment cancelled. Your order is saved: you can pay from your orders.';
+  String get checkoutCancelled => 'Payment cancelled. Your order is saved: you can pay from your orders.';
 
   @override
-  String get checkoutFailed =>
-      'The payment did not go through. You have not been charged.';
+  String get checkoutFailed => 'The payment did not go through. You have not been charged.';
 
   @override
-  String get checkoutUnavailable =>
-      'Card payment is not available right now. Your order is saved: you can pay from your orders.';
+  String get checkoutUnavailable => 'Card payment is not available right now. Your order is saved: you can pay from your orders.';
 
   @override
   String get signInTitle => 'Sign in to continue';
@@ -452,12 +425,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String orderItems(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count items',
-      one: '1 item',
-    );
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count items', one: '1 item');
     return '$_temp0';
   }
 
@@ -489,8 +457,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get orderPayNow => 'Pay now';
 
   @override
-  String get orderConsolidationTitle =>
-      'Your parcels are combined into one delivery';
+  String get orderConsolidationTitle => 'Your parcels are combined into one delivery';
 
   @override
   String orderParcelsArrived(int arrived, int expected) {
@@ -516,8 +483,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get orderShipments => 'Parcel tracking';
 
   @override
-  String get orderNoTrackingYet =>
-      'Tracking appears here as soon as your parcel ships.';
+  String get orderNoTrackingYet => 'Tracking appears here as soon as your parcel ships.';
 
   @override
   String get orderOpenCarrier => 'Open the carrier\'s page';
@@ -541,8 +507,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get returnEvidence => 'Photos or a short video';
 
   @override
-  String get returnEvidenceHint =>
-      'Required for damaged or faulty items. Up to 6 files.';
+  String get returnEvidenceHint => 'Required for damaged or faulty items. Up to 6 files.';
 
   @override
   String get returnAddFromLibrary => 'Choose from library';
@@ -565,15 +530,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get returnUploading => 'Uploading…';
 
   @override
-  String get returnErrNoEvidence =>
-      'Add at least one photo or video of the damage.';
+  String get returnErrNoEvidence => 'Add at least one photo or video of the damage.';
 
   @override
   String get returnErrTooMany => 'Up to 6 files.';
 
   @override
-  String get returnErrTooLarge =>
-      'A file is too large (photos up to 10 MB, videos up to 50 MB).';
+  String get returnErrTooLarge => 'A file is too large (photos up to 10 MB, videos up to 50 MB).';
 
   @override
   String get returnErrUnsupported => 'This file type is not supported.';
@@ -708,8 +671,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get departmentFast => 'Fast delivery in Europe & UK';
 
   @override
-  String get departmentLine =>
-      'Popular products shipped fast from European and UK warehouses.';
+  String get departmentLine => 'Popular products shipped fast from European and UK warehouses.';
 
   @override
   String get endsIn => 'Ends in';
@@ -731,8 +693,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get newProductsSoon => 'New products are on the way';
 
   @override
-  String get newProductsSoonBody =>
-      'Sellers are adding their first items. Check back soon.';
+  String get newProductsSoonBody => 'Sellers are adding their first items. Check back soon.';
 
   @override
   String get noDeals => 'No deals right now';
@@ -766,12 +727,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String productCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count products',
-      one: '1 product',
-    );
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count products', one: '1 product');
     return '$_temp0';
   }
 
@@ -829,8 +785,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shopTheSale => 'Shop the sale';
 
   @override
-  String get shopsIntro =>
-      'Independent Kinan sellers. Mix products from any of them in one cart.';
+  String get shopsIntro => 'Independent Kinan sellers. Mix products from any of them in one cart.';
 
   @override
   String get shopsTitle => 'Shops';
@@ -938,12 +893,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get preparingOrder => 'Preparing your order';
 
   @override
-  String get shippingDirectNote =>
-      'This item is sent in its own parcel, so it may arrive separately from your other items.';
+  String get shippingDirectNote => 'This item is sent in its own parcel, so it may arrive separately from your other items.';
 
   @override
-  String get shippingHubNote =>
-      'Every item is checked before it ships to you. You get a tracking number as soon as your parcel leaves.';
+  String get shippingHubNote => 'Every item is checked before it ships to you. You get a tracking number as soon as your parcel leaves.';
 
   @override
   String get reviewsTitle => 'Reviews';
@@ -966,12 +919,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shippingIncludedTitle => 'Shipping included';
 
   @override
-  String get dutiesMayApply =>
-      'Import duties or VAT may be charged by your country’s customs on delivery.';
+  String get dutiesMayApply => 'Import duties or VAT may be charged by your country’s customs on delivery.';
 
   @override
-  String get taxesIncludedNote =>
-      'Import duty and taxes for your country are included in this price — nothing more to pay on delivery.';
+  String get taxesIncludedNote => 'Import duty and taxes for your country are included in this price — nothing more to pay on delivery.';
 
   @override
   String get priceIncludes => 'Price includes';
@@ -989,8 +940,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get nothingMoreOnDelivery => 'nothing more to pay on delivery.';
 
   @override
-  String get chargesIncludedNote =>
-      'Shipping and approved import charges are included in this price.';
+  String get chargesIncludedNote => 'Shipping and approved import charges are included in this price.';
 
   @override
   String euImportDutyNote(String fee) {
@@ -1008,12 +958,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String cartItems(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count items',
-      one: '1 item',
-    );
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count items', one: '1 item');
     return '$_temp0';
   }
 
@@ -1073,12 +1018,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get whyUnavailable => 'This product can’t be shipped to this country.';
 
   @override
-  String get whyOverLimit =>
-      'Delivery to this country takes longer than we allow.';
+  String get whyOverLimit => 'Delivery to this country takes longer than we allow.';
 
   @override
-  String get whyPendingVerification =>
-      'We’re still checking delivery to this country.';
+  String get whyPendingVerification => 'We’re still checking delivery to this country.';
 
   @override
   String get whyOutOfStock => 'This product is out of stock.';
@@ -1108,8 +1051,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get forgotPassword => 'Forgot your password?';
 
   @override
-  String get registerAgree =>
-      'At least 8 characters. By creating an account you agree to the';
+  String get registerAgree => 'At least 8 characters. By creating an account you agree to the';
 
   @override
   String get termsOfService => 'Terms of Service';
@@ -1166,8 +1108,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get acNewPassword => 'New password';
 
   @override
-  String get acPasswordHint =>
-      'At least 8 characters. You stay signed in here; other devices are signed out.';
+  String get acPasswordHint => 'At least 8 characters. You stay signed in here; other devices are signed out.';
 
   @override
   String get acPasswordChanged => 'Password changed';
@@ -1179,8 +1120,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get acDeliveryAddresses => 'Delivery addresses';
 
   @override
-  String get acAddressesIntro =>
-      'Choose where your orders go. Prices with shipping follow the chosen address.';
+  String get acAddressesIntro => 'Choose where your orders go. Prices with shipping follow the chosen address.';
 
   @override
   String get acShippingHere => 'Shipping here';
@@ -1237,8 +1177,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get acSavedItems => 'Saved items';
 
   @override
-  String get acSavedItemsSub =>
-      'We email you when a price drops or an item is back';
+  String get acSavedItemsSub => 'We email you when a price drops or an item is back';
 
   @override
   String get acPreferences => 'Preferences';
@@ -1265,8 +1204,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get acTrackOrReturn => 'Track an order or ask for a return';
 
   @override
-  String get acTrackOrReturnSub =>
-      'Open the order, then Track parcel or Return';
+  String get acTrackOrReturnSub => 'Open the order, then Track parcel or Return';
 
   @override
   String get acEmailSupport => 'E-mail support';
@@ -1302,8 +1240,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get acNothingSavedSub => 'Tap Save on any product to keep it here.';
 
   @override
-  String get acSavedIntro =>
-      'We email you when one of these gets cheaper or comes back in stock.';
+  String get acSavedIntro => 'We email you when one of these gets cheaper or comes back in stock.';
 
   @override
   String acPriceDropped(String price) {
@@ -1346,8 +1283,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ordCancel => 'Cancel order';
 
   @override
-  String get ordCancelConfirm =>
-      'Cancel this order? If you already paid, you will be refunded.';
+  String get ordCancelConfirm => 'Cancel this order? If you already paid, you will be refunded.';
 
   @override
   String get ordCancelled => 'Order cancelled';
@@ -1452,8 +1388,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ordersHide => 'Delete';
 
   @override
-  String get ordersConfirm =>
-      'Delete the selected orders from your list? Your receipts and records are kept.';
+  String get ordersConfirm => 'Delete the selected orders from your list? Your receipts and records are kept.';
 
   @override
   String get ordersHidden => 'Deleted from your list';
@@ -1502,8 +1437,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get photoGallery => 'Choose from gallery';
 
   @override
-  String get photoCameraUnavailable =>
-      'The camera is not available on this device. Choose a photo from the gallery instead.';
+  String get photoCameraUnavailable => 'The camera is not available on this device. Choose a photo from the gallery instead.';
 
   @override
   String get photoEmpty => 'No matching products';
@@ -1599,22 +1533,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get onboardingDdpTitle => 'Duties included, where marked';
 
   @override
-  String get onboardingDdpBody =>
-      'Products marked DDP show the full price at checkout — duties and taxes included, no fees on delivery.';
+  String get onboardingDdpBody => 'Products marked DDP show the full price at checkout — duties and taxes included, no fees on delivery.';
 
   @override
   String get onboardingCartTitle => 'One cart, many shops';
 
   @override
-  String get onboardingCartBody =>
-      'Add products from different sellers and pay once. We group your delivery for you.';
+  String get onboardingCartBody => 'Add products from different sellers and pay once. We group your delivery for you.';
 
   @override
   String get onboardingTrackTitle => 'Follow every step';
 
   @override
-  String get onboardingTrackBody =>
-      'Paid, preparing, shipped, delivered — you always know where your order is.';
+  String get onboardingTrackBody => 'Paid, preparing, shipped, delivered — you always know where your order is.';
 
   @override
   String onboardingProgress(int current, int total) {
@@ -1641,6 +1572,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get aiConsentAgree => 'Agree and continue';
 
   @override
-  String get aiNote =>
-      'AI answers can be wrong. Messages go to OpenAI, Anthropic or Google.';
+  String get aiNote => 'AI answers can be wrong. Messages go to OpenAI, Anthropic or Google.';
+
+  @override
+  String get weeklyOffers => 'Weekly offers in the app';
 }

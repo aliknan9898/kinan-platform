@@ -54,7 +54,8 @@ class AppLocalizationsDe extends AppLocalizations {
   String get deleteRemovedCards => 'Gespeicherte Zahlungskarten';
 
   @override
-  String get deleteRemovedOther => 'Ihre Wunschliste, Ihr Warenkorb, Ihre Benachrichtigungseinstellungen und alles, was diese App auf diesem Telefon speichert';
+  String get deleteRemovedOther =>
+      'Ihre Wunschliste, Ihr Warenkorb, Ihre Benachrichtigungseinstellungen und alles, was diese App auf diesem Telefon speichert';
 
   @override
   String get deleteRemovedReviews => 'Ihre Bewertungen bleiben bei den Produkten stehen, angezeigt als „Kinan-Kunde“';
@@ -63,7 +64,8 @@ class AppLocalizationsDe extends AppLocalizations {
   String get deleteKeptHeading => 'Aufbewahrt, weil britisches Recht es verlangt';
 
   @override
-  String get deleteKeptBody => 'Daten zu abgeschlossenen Bestellungen und Zahlungen, einschließlich der Lieferangaben, werden so lange aufbewahrt, wie es das britische Steuer- und Rechnungslegungsrecht verlangt (in der Regel 6 Jahre). Sie sind nicht mehr mit einem Konto verknüpft, bei dem Sie sich anmelden können, und dienen nur gesetzlichen Pflichten wie HMRC-Aufzeichnungen, Erstattungen und Betrugsprävention.';
+  String get deleteKeptBody =>
+      'Daten zu abgeschlossenen Bestellungen und Zahlungen, einschließlich der Lieferangaben, werden so lange aufbewahrt, wie es das britische Steuer- und Rechnungslegungsrecht verlangt (in der Regel 6 Jahre). Sie sind nicht mehr mit einem Konto verknüpft, bei dem Sie sich anmelden können, und dienen nur gesetzlichen Pflichten wie HMRC-Aufzeichnungen, Erstattungen und Betrugsprävention.';
 
   @override
   String get deleteChecking => 'Ihr Konto wird geprüft…';
@@ -76,7 +78,12 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String deleteBlockedOrders(int count) {
-    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: 'Sie haben $count Bestellungen unterwegs.', one: 'Sie haben 1 Bestellung unterwegs.');
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Sie haben $count Bestellungen unterwegs.',
+      one: 'Sie haben 1 Bestellung unterwegs.',
+    );
     return '$_temp0 Sie können das Konto löschen, sobald alles zugestellt oder storniert ist.';
   }
 
@@ -158,7 +165,8 @@ class AppLocalizationsDe extends AppLocalizations {
   String get linkSignInTitle => 'Zum Ansehen anmelden';
 
   @override
-  String get linkSignInBody => 'Diese Seite gehört zu Ihren Bestellungen. Melden Sie sich mit dem Konto an, mit dem bestellt wurde; sie öffnet sich dann automatisch.';
+  String get linkSignInBody =>
+      'Diese Seite gehört zu Ihren Bestellungen. Melden Sie sich mit dem Konto an, mit dem bestellt wurde; sie öffnet sich dann automatisch.';
 
   @override
   String get linkProductTitle => 'Produkt';
@@ -229,7 +237,8 @@ class AppLocalizationsDe extends AppLocalizations {
   String get homeEmpty => 'Neue Produkte sind unterwegs.';
 
   @override
-  String get homeTrust => 'Der angezeigte Preis ist der Endpreis: Einfuhrzoll und MwSt. sind enthalten, bei der Lieferung fällt nichts mehr an.';
+  String get homeTrust =>
+      'Der angezeigte Preis ist der Endpreis: Einfuhrzoll und MwSt. sind enthalten, bei der Lieferung fällt nichts mehr an.';
 
   @override
   String get searchHint => 'Produkte oder Shops suchen';
@@ -366,7 +375,8 @@ class AppLocalizationsDe extends AppLocalizations {
   String get checkoutFailed => 'Die Zahlung ist fehlgeschlagen. Ihnen wurde nichts berechnet.';
 
   @override
-  String get checkoutUnavailable => 'Kartenzahlung ist derzeit nicht verfügbar. Ihre Bestellung ist gespeichert: Sie können sie unter Ihren Bestellungen bezahlen.';
+  String get checkoutUnavailable =>
+      'Kartenzahlung ist derzeit nicht verfügbar. Ihre Bestellung ist gespeichert: Sie können sie unter Ihren Bestellungen bezahlen.';
 
   @override
   String get signInTitle => 'Zum Fortfahren anmelden';
@@ -853,7 +863,8 @@ class AppLocalizationsDe extends AppLocalizations {
   String get savedLabel => 'Gespeichert';
 
   @override
-  String get defaultReturnPolicy => 'Rückgaben werden nur bei beschädigt angekommenen oder von der Anzeige abweichenden Artikeln akzeptiert. Wenden Sie sich innerhalb von 7 Tagen nach Lieferung mit Fotos an den Kinan-Support.';
+  String get defaultReturnPolicy =>
+      'Rückgaben werden nur bei beschädigt angekommenen oder von der Anzeige abweichenden Artikeln akzeptiert. Wenden Sie sich innerhalb von 7 Tagen nach Lieferung mit Fotos an den Kinan-Support.';
 
   @override
   String get aboutProduct => 'Über dieses Produkt';
@@ -885,10 +896,12 @@ class AppLocalizationsDe extends AppLocalizations {
   String get preparingOrder => 'Ihre Bestellung wird vorbereitet';
 
   @override
-  String get shippingDirectNote => 'Dieser Artikel wird in einem eigenen Paket versandt und kann daher getrennt von Ihren anderen Artikeln ankommen.';
+  String get shippingDirectNote =>
+      'Dieser Artikel wird in einem eigenen Paket versandt und kann daher getrennt von Ihren anderen Artikeln ankommen.';
 
   @override
-  String get shippingHubNote => 'Jeder Artikel wird vor dem Versand geprüft. Sie erhalten eine Sendungsnummer, sobald Ihr Paket unterwegs ist.';
+  String get shippingHubNote =>
+      'Jeder Artikel wird vor dem Versand geprüft. Sie erhalten eine Sendungsnummer, sobald Ihr Paket unterwegs ist.';
 
   @override
   String get reviewsTitle => 'Bewertungen';
@@ -914,7 +927,8 @@ class AppLocalizationsDe extends AppLocalizations {
   String get dutiesMayApply => 'Bei der Lieferung kann der Zoll Ihres Landes Einfuhrabgaben oder MwSt. erheben.';
 
   @override
-  String get taxesIncludedNote => 'Einfuhrzoll und Steuern für Ihr Land sind in diesem Preis enthalten – bei der Lieferung fällt nichts mehr an.';
+  String get taxesIncludedNote =>
+      'Einfuhrzoll und Steuern für Ihr Land sind in diesem Preis enthalten – bei der Lieferung fällt nichts mehr an.';
 
   @override
   String get priceIncludes => 'Im Preis enthalten';
@@ -1413,7 +1427,8 @@ class AppLocalizationsDe extends AppLocalizations {
   String get assistantTitle => 'Einkaufsassistent';
 
   @override
-  String get assistantIntro => 'Hallo! Sagen Sie mir, was Sie suchen, zum Beispiel „ein Geschenk für meine Mutter unter 30“, und ich finde es bei KINAN.';
+  String get assistantIntro =>
+      'Hallo! Sagen Sie mir, was Sie suchen, zum Beispiel „ein Geschenk für meine Mutter unter 30“, und ich finde es bei KINAN.';
 
   @override
   String get assistantHint => 'Nachricht eingeben';
@@ -1524,13 +1539,15 @@ class AppLocalizationsDe extends AppLocalizations {
   String get onboardingDdpTitle => 'Zoll inklusive, wo angegeben';
 
   @override
-  String get onboardingDdpBody => 'Mit DDP gekennzeichnete Produkte zeigen an der Kasse den vollen Preis – inklusive Zoll und Steuern, keine Gebühren bei der Lieferung.';
+  String get onboardingDdpBody =>
+      'Mit DDP gekennzeichnete Produkte zeigen an der Kasse den vollen Preis – inklusive Zoll und Steuern, keine Gebühren bei der Lieferung.';
 
   @override
   String get onboardingCartTitle => 'Ein Warenkorb, viele Shops';
 
   @override
-  String get onboardingCartBody => 'Fügen Sie Produkte verschiedener Verkäufer hinzu und zahlen Sie einmal. Wir bündeln die Lieferung für Sie.';
+  String get onboardingCartBody =>
+      'Fügen Sie Produkte verschiedener Verkäufer hinzu und zahlen Sie einmal. Wir bündeln die Lieferung für Sie.';
 
   @override
   String get onboardingTrackTitle => 'Jeden Schritt verfolgen';
@@ -1553,7 +1570,8 @@ class AppLocalizationsDe extends AppLocalizations {
   String get aiConsentTitle => 'Bevor Sie KI nutzen';
 
   @override
-  String get aiConsentBody => 'Um Produkte für Sie zu finden, sendet Kinan Ihre Eingaben und die ausgewählten Fotos an KI-Dienste: OpenAI, Anthropic oder Google. Geben Sie keine persönlichen Daten ein. KI-Antworten können falsch sein.';
+  String get aiConsentBody =>
+      'Um Produkte für Sie zu finden, sendet Kinan Ihre Eingaben und die ausgewählten Fotos an KI-Dienste: OpenAI, Anthropic oder Google. Geben Sie keine persönlichen Daten ein. KI-Antworten können falsch sein.';
 
   @override
   String get aiConsentPrivacy => 'Datenschutzerklärung lesen';
@@ -1563,4 +1581,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get aiNote => 'KI-Antworten können falsch sein. Nachrichten gehen an OpenAI, Anthropic oder Google.';
+
+  @override
+  String get weeklyOffers => 'Wochenangebote in der App';
 }

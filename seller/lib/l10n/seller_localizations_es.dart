@@ -5,7 +5,7 @@ import 'seller_localizations.dart';
 
 // ignore_for_file: type=lint
 
-/// The translations for Spanish (`es`).
+/// The translations for Spanish Castilian (`es`).
 class SellerLocalizationsEs extends SellerLocalizations {
   SellerLocalizationsEs([String locale = 'es']) : super(locale);
 
@@ -64,7 +64,8 @@ class SellerLocalizationsEs extends SellerLocalizations {
   String get pickPage => 'Seleccionar página';
 
   @override
-  String get bulkWarning => '¿Quitar los productos seleccionados? Los compradores ya no los verán. Los pedidos anteriores no cambian. Los anuncios de eBay vinculados también pueden finalizar.';
+  String get bulkWarning =>
+      '¿Quitar los productos seleccionados? Los compradores ya no los verán. Los pedidos anteriores no cambian. Los anuncios de eBay vinculados también pueden finalizar.';
 
   @override
   String get supplierNotice => 'Conecta tu cuenta de proveedor';
@@ -186,7 +187,8 @@ class SellerLocalizationsEs extends SellerLocalizations {
   }
 
   @override
-  String get termsCheck => 'He leído y acepto los Términos para vendedores y la Política de privacidad, y confirmo que solo venderé productos legales, seguros y auténticos.';
+  String get termsCheck =>
+      'He leído y acepto los Términos para vendedores y la Política de privacidad, y confirmo que solo venderé productos legales, seguros y auténticos.';
 
   @override
   String get termsRead => 'Leer los Términos para vendedores';
@@ -204,13 +206,15 @@ class SellerLocalizationsEs extends SellerLocalizations {
   String get verifyReviewTitle => 'Tu solicitud se está revisando';
 
   @override
-  String get verifyReviewBody => 'Kinan revisa tus datos y documentos, normalmente en 1–2 días laborables. Te escribiremos y podrás añadir productos en cuanto se apruebe tu tienda.';
+  String get verifyReviewBody =>
+      'Kinan revisa tus datos y documentos, normalmente en 1–2 días laborables. Te escribiremos y podrás añadir productos en cuanto se apruebe tu tienda.';
 
   @override
   String get verifyTitle => 'Confirma quién eres';
 
   @override
-  String get verifyBody => 'Para que Kinan sea seguro para los clientes, cada vendedor confirma su identidad antes de abrir una tienda. Tarda unos 3 minutos.';
+  String get verifyBody =>
+      'Para que Kinan sea seguro para los clientes, cada vendedor confirma su identidad antes de abrir una tienda. Tarda unos 3 minutos.';
 
   @override
   String get verifyRejected => 'Corrige tu solicitud';
@@ -225,7 +229,8 @@ class SellerLocalizationsEs extends SellerLocalizations {
   String get bannerPaused => 'Tu tienda está en pausa';
 
   @override
-  String get bannerPausedBody => 'Kinan ha desactivado tu tienda por ahora: tus productos están ocultos para los compradores. Tus pedidos y ganancias están a salvo. Contacta con el soporte de Kinan para reactivarla.';
+  String get bannerPausedBody =>
+      'Kinan ha desactivado tu tienda por ahora: tus productos están ocultos para los compradores. Tus pedidos y ganancias están a salvo. Contacta con el soporte de Kinan para reactivarla.';
 
   @override
   String get bannerSuspended => 'Tu tienda está suspendida';
@@ -377,7 +382,8 @@ class SellerLocalizationsEs extends SellerLocalizations {
   String get addOnWeb => 'Añadir producto en la web';
 
   @override
-  String get productsReviewNote => 'Kinan revisa los productos nuevos y los cambios de título, descripción o fotos antes de que los vean los compradores. Los cambios de precio se aplican al momento.';
+  String get productsReviewNote =>
+      'Kinan revisa los productos nuevos y los cambios de título, descripción o fotos antes de que los vean los compradores. Los cambios de precio se aplican al momento.';
 
   @override
   String get previous => 'Anterior';
@@ -543,7 +549,8 @@ class SellerLocalizationsEs extends SellerLocalizations {
   String get returnPolicy => 'Política de devoluciones';
 
   @override
-  String get returnPolicyNote => 'Se muestra en la página de tu tienda y en cada producto. Sé claro: las devoluciones internacionales son caras.';
+  String get returnPolicyNote =>
+      'Se muestra en la página de tu tienda y en cada producto. Sé claro: las devoluciones internacionales son caras.';
 
   @override
   String get defaultMarkup => 'Margen añadido por defecto sobre el coste del proveedor (%)';
@@ -613,7 +620,8 @@ class SellerLocalizationsEs extends SellerLocalizations {
   String get removeAllCancelled => 'Quitar todos los cancelados de mi lista';
 
   @override
-  String get removeAllCancelledConfirm => '¿Quitar de tu lista todos los pedidos cancelados? Kinan conserva sus registros; solo dejarán de aparecer aquí.';
+  String get removeAllCancelledConfirm =>
+      '¿Quitar de tu lista todos los pedidos cancelados? Kinan conserva sus registros; solo dejarán de aparecer aquí.';
 
   @override
   String removedCount(int count) {
@@ -720,7 +728,8 @@ class SellerLocalizationsEs extends SellerLocalizations {
   String get pricesUpdated => 'Precios actualizados';
 
   @override
-  String get pricesGoLive => 'Los cambios de precio se aplican al momento. Cambiar el título, la descripción o las fotos devuelve el producto a revisión.';
+  String get pricesGoLive =>
+      'Los cambios de precio se aplican al momento. Cambiar el título, la descripción o las fotos devuelve el producto a revisión.';
 
   @override
   String get refreshCostStock => 'Actualizar coste y stock';
@@ -848,7 +857,8 @@ class SellerLocalizationsEs extends SellerLocalizations {
   }
 
   @override
-  String get taobaoShipsWarehouse => 'Se envía al almacén de Kinan en China, se revisa y se manda al cliente con sus otros artículos. El coste está en CNY (¥).';
+  String get taobaoShipsWarehouse =>
+      'Se envía al almacén de Kinan en China, se revisa y se manda al cliente con sus otros artículos. El coste está en CNY (¥).';
 
   @override
   String get whereFrom => '¿De dónde viene?';
@@ -1125,5 +1135,6 @@ class SellerLocalizationsEs extends SellerLocalizations {
   String get navMore => 'Más';
 
   @override
-  String get orderPrivacyNote => 'Solo la dirección del almacén: el nombre y la dirección del comprador nunca se comparten contigo. Los paquetes de proveedores van al almacén de Kinan.';
+  String get orderPrivacyNote =>
+      'Solo la dirección del almacén: el nombre y la dirección del comprador nunca se comparten contigo. Los paquetes de proveedores van al almacén de Kinan.';
 }

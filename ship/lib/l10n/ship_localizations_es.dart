@@ -5,7 +5,7 @@ import 'ship_localizations.dart';
 
 // ignore_for_file: type=lint
 
-/// The translations for Spanish (`es`).
+/// The translations for Spanish Castilian (`es`).
 class ShipLocalizationsEs extends ShipLocalizations {
   ShipLocalizationsEs([String locale = 'es']) : super(locale);
 
@@ -78,7 +78,8 @@ class ShipLocalizationsEs extends ShipLocalizations {
   String get goodsItems => 'Tipos de mercancía';
 
   @override
-  String get customsNote => 'Necesario para la aduana. Kinan paga los aranceles e impuestos, así que el destinatario no paga nada en la entrega.';
+  String get customsNote =>
+      'Necesario para la aduana. Kinan paga los aranceles e impuestos, así que el destinatario no paga nada en la entrega.';
 
   @override
   String get compare => 'Comparar precios';
@@ -93,7 +94,8 @@ class ShipLocalizationsEs extends ShipLocalizations {
   String get fillIn => 'Rellena el envío para ver precios y plazos de entrega.';
 
   @override
-  String get noOffers => 'Ningún transportista ofrece entrega puerta a puerta con aranceles pagados para este envío. Prueba con paquetes más pequeños o ligeros.';
+  String get noOffers =>
+      'Ningún transportista ofrece entrega puerta a puerta con aranceles pagados para este envío. Prueba con paquetes más pequeños o ligeros.';
 
   @override
   String offersCount(num count, String kg) {
@@ -135,7 +137,8 @@ class ShipLocalizationsEs extends ShipLocalizations {
   String get bestValue => 'Mejor relación calidad-precio';
 
   @override
-  String get acceptDuties => 'Entiendo que los aranceles e impuestos no están incluidos: puede que el destinatario tenga que pagarlos en la entrega, junto con una tasa de aduana.';
+  String get acceptDuties =>
+      'Entiendo que los aranceles e impuestos no están incluidos: puede que el destinatario tenga que pagarlos en la entrega, junto con una tasa de aduana.';
 
   @override
   String get acceptExw => 'Entiendo que debo organizar y pagar los servicios no incluidos.';
@@ -203,7 +206,8 @@ class ShipLocalizationsEs extends ShipLocalizations {
   String get postcode => 'Código postal';
 
   @override
-  String get noProhibited => 'El paquete no contiene mercancías prohibidas ni peligrosas (baterías sueltas, líquidos inflamables, armas, dinero en efectivo, medicamentos sin receta).';
+  String get noProhibited =>
+      'El paquete no contiene mercancías prohibidas ni peligrosas (baterías sueltas, líquidos inflamables, armas, dinero en efectivo, medicamentos sin receta).';
 
   @override
   String get acceptTerms => 'Acepto los términos y el aviso de privacidad.';
@@ -302,7 +306,8 @@ class ShipLocalizationsEs extends ShipLocalizations {
   String get staffOnly => 'Por ahora, Kinan Ship solo está abierto para el personal de Kinan.';
 
   @override
-  String get notAllowed => 'Esta cuenta aún no puede abrir Kinan Ship. La vista previa para el personal debe estar activada, para una cuenta de administración, compras, finanzas, soporte o almacén.';
+  String get notAllowed =>
+      'Esta cuenta aún no puede abrir Kinan Ship. La vista previa para el personal debe estar activada, para una cuenta de administración, compras, finanzas, soporte o almacén.';
 
   @override
   String get signIn => 'Iniciar sesión';
@@ -375,7 +380,8 @@ class ShipLocalizationsEs extends ShipLocalizations {
   String get deleteAccount => 'Eliminar cuenta';
 
   @override
-  String get deleteNote => 'Las reservas de Kinan Ship no se cancelan: los paquetes ya reservados se entregarán. Este teléfono las olvida, así que guarda antes los correos de reserva.';
+  String get deleteNote =>
+      'Las reservas de Kinan Ship no se cancelan: los paquetes ya reservados se entregarán. Este teléfono las olvida, así que guarda antes los correos de reserva.';
 
   @override
   String get continueWithApple => 'Continuar con Apple';

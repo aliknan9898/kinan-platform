@@ -21,7 +21,8 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String get homeExpired => 'Votre session a pris fin. Reconnectez-vous au moment de payer ; vous pouvez continuer à parcourir la boutique.';
+  String get homeExpired =>
+      'Votre session a pris fin. Reconnectez-vous au moment de payer ; vous pouvez continuer à parcourir la boutique.';
 
   @override
   String get accountTitle => 'Compte';
@@ -54,7 +55,8 @@ class AppLocalizationsFr extends AppLocalizations {
   String get deleteRemovedCards => 'Cartes de paiement enregistrées';
 
   @override
-  String get deleteRemovedOther => 'Votre liste d’envies, votre panier, vos réglages de notifications et tout ce que cette application conserve sur ce téléphone';
+  String get deleteRemovedOther =>
+      'Votre liste d’envies, votre panier, vos réglages de notifications et tout ce que cette application conserve sur ce téléphone';
 
   @override
   String get deleteRemovedReviews => 'Les avis que vous avez écrits restent sur les produits, au nom de « Client Kinan »';
@@ -63,7 +65,8 @@ class AppLocalizationsFr extends AppLocalizations {
   String get deleteKeptHeading => 'Conservé car la loi britannique l’exige';
 
   @override
-  String get deleteKeptBody => 'Les données des commandes et paiements terminés, y compris les informations de livraison, sont conservées aussi longtemps que l’exige la loi fiscale et comptable britannique (6 ans en général). Elles ne sont plus liées à un compte auquel vous pouvez vous connecter et servent uniquement à respecter des obligations légales, comme les registres HMRC, les remboursements et la prévention de la fraude.';
+  String get deleteKeptBody =>
+      'Les données des commandes et paiements terminés, y compris les informations de livraison, sont conservées aussi longtemps que l’exige la loi fiscale et comptable britannique (6 ans en général). Elles ne sont plus liées à un compte auquel vous pouvez vous connecter et servent uniquement à respecter des obligations légales, comme les registres HMRC, les remboursements et la prévention de la fraude.';
 
   @override
   String get deleteChecking => 'Vérification de votre compte…';
@@ -76,7 +79,12 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String deleteBlockedOrders(int count) {
-    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: 'Vous avez $count commandes en route.', one: 'Vous avez 1 commande en route.');
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Vous avez $count commandes en route.',
+      one: 'Vous avez 1 commande en route.',
+    );
     return '$_temp0 Vous pourrez supprimer le compte une fois qu’elles seront livrées ou annulées.';
   }
 
@@ -158,7 +166,8 @@ class AppLocalizationsFr extends AppLocalizations {
   String get linkSignInTitle => 'Connectez-vous pour voir cette page';
 
   @override
-  String get linkSignInBody => 'Cette page concerne vos commandes. Connectez-vous avec le compte qui a passé la commande et elle s’ouvrira automatiquement.';
+  String get linkSignInBody =>
+      'Cette page concerne vos commandes. Connectez-vous avec le compte qui a passé la commande et elle s’ouvrira automatiquement.';
 
   @override
   String get linkProductTitle => 'Produit';
@@ -229,7 +238,8 @@ class AppLocalizationsFr extends AppLocalizations {
   String get homeEmpty => 'De nouveaux produits arrivent.';
 
   @override
-  String get homeTrust => 'Le prix affiché est celui que vous payez : droits d’importation et TVA compris, rien de plus à payer à la livraison.';
+  String get homeTrust =>
+      'Le prix affiché est celui que vous payez : droits d’importation et TVA compris, rien de plus à payer à la livraison.';
 
   @override
   String get searchHint => 'Rechercher des produits ou boutiques';
@@ -366,7 +376,8 @@ class AppLocalizationsFr extends AppLocalizations {
   String get checkoutFailed => 'Le paiement n’a pas abouti. Vous n’avez pas été débité.';
 
   @override
-  String get checkoutUnavailable => 'Le paiement par carte est indisponible pour le moment. Votre commande est enregistrée : vous pouvez la payer depuis vos commandes.';
+  String get checkoutUnavailable =>
+      'Le paiement par carte est indisponible pour le moment. Votre commande est enregistrée : vous pouvez la payer depuis vos commandes.';
 
   @override
   String get signInTitle => 'Connectez-vous pour continuer';
@@ -853,7 +864,8 @@ class AppLocalizationsFr extends AppLocalizations {
   String get savedLabel => 'Enregistré';
 
   @override
-  String get defaultReturnPolicy => 'Les retours sont acceptés uniquement pour les articles arrivés endommagés ou différents de l’annonce. Contactez l’assistance Kinan dans les 7 jours suivant la livraison, avec des photos.';
+  String get defaultReturnPolicy =>
+      'Les retours sont acceptés uniquement pour les articles arrivés endommagés ou différents de l’annonce. Contactez l’assistance Kinan dans les 7 jours suivant la livraison, avec des photos.';
 
   @override
   String get aboutProduct => 'À propos de ce produit';
@@ -888,7 +900,8 @@ class AppLocalizationsFr extends AppLocalizations {
   String get shippingDirectNote => 'Cet article est envoyé dans son propre colis ; il peut donc arriver séparément des autres.';
 
   @override
-  String get shippingHubNote => 'Chaque article est vérifié avant l’expédition. Vous recevez un numéro de suivi dès le départ de votre colis.';
+  String get shippingHubNote =>
+      'Chaque article est vérifié avant l’expédition. Vous recevez un numéro de suivi dès le départ de votre colis.';
 
   @override
   String get reviewsTitle => 'Avis';
@@ -914,7 +927,8 @@ class AppLocalizationsFr extends AppLocalizations {
   String get dutiesMayApply => 'Des droits d’importation ou la TVA peuvent être facturés par la douane de votre pays à la livraison.';
 
   @override
-  String get taxesIncludedNote => 'Les droits et taxes d’importation de votre pays sont inclus dans ce prix ; rien de plus à payer à la livraison.';
+  String get taxesIncludedNote =>
+      'Les droits et taxes d’importation de votre pays sont inclus dans ce prix ; rien de plus à payer à la livraison.';
 
   @override
   String get priceIncludes => 'Le prix comprend';
@@ -1413,7 +1427,8 @@ class AppLocalizationsFr extends AppLocalizations {
   String get assistantTitle => 'Assistant d’achat';
 
   @override
-  String get assistantIntro => 'Bonjour ! Dites-moi ce que vous cherchez, par exemple « un cadeau pour ma mère à moins de 30 », et je le trouverai dans KINAN.';
+  String get assistantIntro =>
+      'Bonjour ! Dites-moi ce que vous cherchez, par exemple « un cadeau pour ma mère à moins de 30 », et je le trouverai dans KINAN.';
 
   @override
   String get assistantHint => 'Écrivez un message';
@@ -1524,13 +1539,15 @@ class AppLocalizationsFr extends AppLocalizations {
   String get onboardingDdpTitle => 'Droits inclus, si indiqué';
 
   @override
-  String get onboardingDdpBody => 'Les produits marqués DDP affichent le prix complet au paiement : droits et taxes inclus, aucun frais à la livraison.';
+  String get onboardingDdpBody =>
+      'Les produits marqués DDP affichent le prix complet au paiement : droits et taxes inclus, aucun frais à la livraison.';
 
   @override
   String get onboardingCartTitle => 'Un panier, plusieurs boutiques';
 
   @override
-  String get onboardingCartBody => 'Ajoutez des produits de différents vendeurs et payez une seule fois. Nous regroupons la livraison pour vous.';
+  String get onboardingCartBody =>
+      'Ajoutez des produits de différents vendeurs et payez une seule fois. Nous regroupons la livraison pour vous.';
 
   @override
   String get onboardingTrackTitle => 'Suivez chaque étape';
@@ -1553,7 +1570,8 @@ class AppLocalizationsFr extends AppLocalizations {
   String get aiConsentTitle => 'Avant d’utiliser l’IA';
 
   @override
-  String get aiConsentBody => 'Pour trouver des produits, Kinan envoie ce que vous écrivez ici et les photos que vous choisissez à des services d’IA : OpenAI, Anthropic ou Google. N’indiquez pas de données personnelles. Les réponses de l’IA peuvent être fausses.';
+  String get aiConsentBody =>
+      'Pour trouver des produits, Kinan envoie ce que vous écrivez ici et les photos que vous choisissez à des services d’IA : OpenAI, Anthropic ou Google. N’indiquez pas de données personnelles. Les réponses de l’IA peuvent être fausses.';
 
   @override
   String get aiConsentPrivacy => 'Lire la politique de confidentialité';
@@ -1563,4 +1581,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get aiNote => 'Les réponses de l’IA peuvent être fausses. Les messages sont envoyés à OpenAI, Anthropic ou Google.';
+
+  @override
+  String get weeklyOffers => 'Offres de la semaine dans l’application';
 }

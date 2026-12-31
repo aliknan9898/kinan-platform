@@ -1,6 +1,9 @@
 // Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 
+import 'dart:async';
+
+import 'package:kinan_core/core/notifications/notifications_bell.dart';
 import 'package:kinan_core/core/ui/kinan_actions.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -546,6 +549,15 @@ class _FeedScreenState extends ConsumerState<FeedScreen> with WidgetsBindingObse
                             ),
                           ),
                         ),
+                ),
+                KNotificationsBell(
+                  app: 'reels',
+                  size: 48,
+                  color: Colors.white,
+                  // Orders and offers are Kinan Shop's pages: the phone opens that app when it is installed, else the site.
+                  onOpen: (_, url) {
+                    if (!url.startsWith('/reels')) unawaited(ref.read(openSitePageProvider)(url));
+                  },
                 ),
                 IconButton(
                   key: const Key('top.settings'),

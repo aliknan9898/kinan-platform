@@ -78,7 +78,8 @@ class ShipLocalizationsIt extends ShipLocalizations {
   String get goodsItems => 'Tipi di merce';
 
   @override
-  String get customsNote => 'Necessario per la dogana. Kinan paga dazi e tasse di importazione: il destinatario non paga nulla alla consegna.';
+  String get customsNote =>
+      'Necessario per la dogana. Kinan paga dazi e tasse di importazione: il destinatario non paga nulla alla consegna.';
 
   @override
   String get compare => 'Confronta i prezzi';
@@ -93,7 +94,8 @@ class ShipLocalizationsIt extends ShipLocalizations {
   String get fillIn => 'Compila la spedizione per vedere prezzi e tempi di consegna.';
 
   @override
-  String get noOffers => 'Nessun corriere offre la consegna porta a porta con dazi pagati per questa spedizione. Prova pacchi più piccoli o leggeri.';
+  String get noOffers =>
+      'Nessun corriere offre la consegna porta a porta con dazi pagati per questa spedizione. Prova pacchi più piccoli o leggeri.';
 
   @override
   String offersCount(num count, String kg) {
@@ -135,7 +137,8 @@ class ShipLocalizationsIt extends ShipLocalizations {
   String get bestValue => 'Miglior rapporto qualità-prezzo';
 
   @override
-  String get acceptDuties => 'Capisco che dazi e tasse di importazione non sono inclusi: il destinatario potrebbe doverli pagare alla consegna, insieme a una spesa doganale.';
+  String get acceptDuties =>
+      'Capisco che dazi e tasse di importazione non sono inclusi: il destinatario potrebbe doverli pagare alla consegna, insieme a una spesa doganale.';
 
   @override
   String get acceptExw => 'Capisco di dover organizzare e pagare i servizi non inclusi.';
@@ -203,7 +206,8 @@ class ShipLocalizationsIt extends ShipLocalizations {
   String get postcode => 'CAP';
 
   @override
-  String get noProhibited => 'Il pacco non contiene merci vietate o pericolose (batterie sfuse, liquidi infiammabili, armi, contanti, medicinali senza ricetta).';
+  String get noProhibited =>
+      'Il pacco non contiene merci vietate o pericolose (batterie sfuse, liquidi infiammabili, armi, contanti, medicinali senza ricetta).';
 
   @override
   String get acceptTerms => 'Accetto i termini e l’informativa sulla privacy.';
@@ -293,7 +297,8 @@ class ShipLocalizationsIt extends ShipLocalizations {
   String get soonTitle => 'Invia un pacco con il corriere che fa per te';
 
   @override
-  String get soonBody => 'Kinan Ship ti permetterà di inserire una spedizione una sola volta e confrontare i corrieri per prezzo e tempi di consegna.';
+  String get soonBody =>
+      'Kinan Ship ti permetterà di inserire una spedizione una sola volta e confrontare i corrieri per prezzo e tempi di consegna.';
 
   @override
   String get staffSignIn => 'Accesso del personale';
@@ -302,7 +307,8 @@ class ShipLocalizationsIt extends ShipLocalizations {
   String get staffOnly => 'Per ora Kinan Ship è aperto solo al personale Kinan.';
 
   @override
-  String get notAllowed => 'Questo account non può ancora aprire Kinan Ship. L’anteprima per il personale deve essere attiva, per un account admin, acquisti, finanza, assistenza o magazzino.';
+  String get notAllowed =>
+      'Questo account non può ancora aprire Kinan Ship. L’anteprima per il personale deve essere attiva, per un account admin, acquisti, finanza, assistenza o magazzino.';
 
   @override
   String get signIn => 'Accedi';
@@ -375,7 +381,8 @@ class ShipLocalizationsIt extends ShipLocalizations {
   String get deleteAccount => 'Elimina account';
 
   @override
-  String get deleteNote => 'Le prenotazioni Kinan Ship non vengono annullate: i pacchi già prenotati saranno consegnati. Questo telefono le dimentica, quindi conserva prima le e-mail di prenotazione.';
+  String get deleteNote =>
+      'Le prenotazioni Kinan Ship non vengono annullate: i pacchi già prenotati saranno consegnati. Questo telefono le dimentica, quindi conserva prima le e-mail di prenotazione.';
 
   @override
   String get continueWithApple => 'Continua con Apple';

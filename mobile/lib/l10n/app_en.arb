@@ -743,5 +743,6 @@
   "aiConsentBody": "To find products for you, Kinan sends what you type here and the photos you choose to AI services: OpenAI, Anthropic or Google. Do not include personal details. AI answers can be wrong.",
   "aiConsentPrivacy": "Read the privacy policy",
   "aiConsentAgree": "Agree and continue",
-  "aiNote": "AI answers can be wrong. Messages go to OpenAI, Anthropic or Google."
+  "aiNote": "AI answers can be wrong. Messages go to OpenAI, Anthropic or Google.",
+  "weeklyOffers": "Weekly offers in the app"
 }

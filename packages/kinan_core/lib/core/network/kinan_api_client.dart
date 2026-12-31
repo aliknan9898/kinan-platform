@@ -52,6 +52,11 @@ abstract final class KinanPaths {
   static const rmaUploads = 'v1/rma/uploads';
   static const rma = 'v1/rma';
 
+  // The bell of each app, and the weekly offers message in it (Kinan Shop)
+  static const notifications = 'notifications';
+  static const notificationsRead = 'notifications/read';
+  static const weeklyOffers = 'buyer/weekly-offers';
+
   // Orders and card payment (Stripe PaymentIntent of the order)
   static const hideOrders = 'buyer/orders/hide';
   static const buyerReviews = 'buyer/reviews';

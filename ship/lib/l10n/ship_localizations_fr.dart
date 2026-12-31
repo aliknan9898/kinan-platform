@@ -78,7 +78,8 @@ class ShipLocalizationsFr extends ShipLocalizations {
   String get goodsItems => 'Types de marchandises';
 
   @override
-  String get customsNote => 'Nécessaire pour la douane. Kinan paie les droits et taxes d’importation : le destinataire ne paie rien à la livraison.';
+  String get customsNote =>
+      'Nécessaire pour la douane. Kinan paie les droits et taxes d’importation : le destinataire ne paie rien à la livraison.';
 
   @override
   String get compare => 'Comparer les prix';
@@ -93,7 +94,8 @@ class ShipLocalizationsFr extends ShipLocalizations {
   String get fillIn => 'Renseignez l’envoi pour voir les prix et délais.';
 
   @override
-  String get noOffers => 'Aucun transporteur ne propose de livraison porte-à-porte droits payés pour cet envoi. Essayez des colis plus petits ou plus légers.';
+  String get noOffers =>
+      'Aucun transporteur ne propose de livraison porte-à-porte droits payés pour cet envoi. Essayez des colis plus petits ou plus légers.';
 
   @override
   String offersCount(num count, String kg) {
@@ -135,7 +137,8 @@ class ShipLocalizationsFr extends ShipLocalizations {
   String get bestValue => 'Meilleur rapport qualité-prix';
 
   @override
-  String get acceptDuties => 'Je comprends que les droits et taxes d’importation ne sont pas inclus : le destinataire devra peut-être les payer, avec des frais de douane, à la livraison.';
+  String get acceptDuties =>
+      'Je comprends que les droits et taxes d’importation ne sont pas inclus : le destinataire devra peut-être les payer, avec des frais de douane, à la livraison.';
 
   @override
   String get acceptExw => 'Je comprends que je dois organiser et payer les services non inclus.';
@@ -203,7 +206,8 @@ class ShipLocalizationsFr extends ShipLocalizations {
   String get postcode => 'Code postal';
 
   @override
-  String get noProhibited => 'Le colis ne contient aucune marchandise interdite ou dangereuse (batteries seules, liquides inflammables, armes, espèces, médicaments sans ordonnance).';
+  String get noProhibited =>
+      'Le colis ne contient aucune marchandise interdite ou dangereuse (batteries seules, liquides inflammables, armes, espèces, médicaments sans ordonnance).';
 
   @override
   String get acceptTerms => 'J’accepte les conditions et l’avis de confidentialité.';
@@ -293,7 +297,8 @@ class ShipLocalizationsFr extends ShipLocalizations {
   String get soonTitle => 'Envoyez un colis avec le transporteur qui vous convient';
 
   @override
-  String get soonBody => 'Kinan Ship vous permettra de saisir un envoi une seule fois, puis de comparer les transporteurs par prix et délai.';
+  String get soonBody =>
+      'Kinan Ship vous permettra de saisir un envoi une seule fois, puis de comparer les transporteurs par prix et délai.';
 
   @override
   String get staffSignIn => 'Connexion du personnel';
@@ -302,7 +307,8 @@ class ShipLocalizationsFr extends ShipLocalizations {
   String get staffOnly => 'Kinan Ship est réservé au personnel de Kinan pour le moment.';
 
   @override
-  String get notAllowed => 'Ce compte ne peut pas encore ouvrir Kinan Ship. L’aperçu du personnel doit être activé, pour un compte admin, achats, finance, assistance ou entrepôt.';
+  String get notAllowed =>
+      'Ce compte ne peut pas encore ouvrir Kinan Ship. L’aperçu du personnel doit être activé, pour un compte admin, achats, finance, assistance ou entrepôt.';
 
   @override
   String get signIn => 'Se connecter';
@@ -375,7 +381,8 @@ class ShipLocalizationsFr extends ShipLocalizations {
   String get deleteAccount => 'Supprimer le compte';
 
   @override
-  String get deleteNote => 'Les réservations Kinan Ship ne sont pas annulées : les colis déjà réservés seront livrés. Ce téléphone les oublie ; conservez d’abord les e-mails de réservation.';
+  String get deleteNote =>
+      'Les réservations Kinan Ship ne sont pas annulées : les colis déjà réservés seront livrés. Ce téléphone les oublie ; conservez d’abord les e-mails de réservation.';
 
   @override
   String get continueWithApple => 'Continuer avec Apple';
