@@ -197,7 +197,7 @@ void main() {
     expect(sent(), isEmpty);
     await _tap<SupplierReviewScreen>(tester, 'review.submit');
     expect(_body(sent().single), {
-      'link': 'https://item.taobao.com/item.htm?id=123456789',
+      'link': '123456789',
       'title': 'Warm jacket',
       'description': 'Warm fleece',
       'category': 'men',

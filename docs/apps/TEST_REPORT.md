@@ -98,7 +98,7 @@ Read from the built files, all six: target Android 16 (API 36), minimum Android 
 Still on the website only:
 
 - Shop: saved cards, invitation codes, buy-for-me, paying extra shipping from the wallet. Wallet, points and gift cards are left out on purpose (`mobile/tool/check_store_compliance.py`).
-- Seller: adding from suppliers, identity check, payouts, eBay, supplier payment, bulk import.
+- Seller: identity check, product photos from the phone, search by photo, AI listing help, payouts, eBay, supplier payment. (Supplier links and spreadsheet upload were added after this build.)
 - Admin: most management pages.
 - Ship: offers that need a customs form. Warehouse: MaltaPost booking.
 

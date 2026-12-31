@@ -89,7 +89,7 @@ class SupplierProduct {
 
   final LinkSource source;
 
-  /// What publishing names the product by: the pasted link, or the CJ / Banggood product id.
+  /// What publishing names the product by: the supplier's product id, or the pasted link (AliExpress).
   final String ref;
   final String title;
   final String description;

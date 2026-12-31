@@ -34,6 +34,8 @@ class SupplierImportRepositoryImpl implements SupplierImportRepository {
       source: link.source,
       ref:
           switch (link.source) {
+            // The pasted text may be a short link that expires before the seller is done.
+            LinkSource.taobao => id('taobao_item_id'),
             LinkSource.cj => id('cj_pid'),
             LinkSource.banggood => id('bg_pid'),
             _ => null,
