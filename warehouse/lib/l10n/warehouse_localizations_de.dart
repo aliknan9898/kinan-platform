@@ -147,7 +147,8 @@ class WarehouseLocalizationsDe extends WarehouseLocalizations {
   String get receive => 'Annehmen';
 
   @override
-  String get receiveNote => 'Waren gelten rechtlich als geliefert, sobald hier unterschrieben wurde. Nach Verlassen dieses Lagers können sie nicht mehr an den ursprünglichen Verkäufer zurückgegeben werden; prüfen Sie sie daher vor dem Verpacken.';
+  String get receiveNote =>
+      'Waren gelten rechtlich als geliefert, sobald hier unterschrieben wurde. Nach Verlassen dieses Lagers können sie nicht mehr an den ursprünglichen Verkäufer zurückgegeben werden; prüfen Sie sie daher vor dem Verpacken.';
 
   @override
   String get trackingRequired => 'Sendungsnummer eingeben oder scannen';
@@ -472,7 +473,8 @@ class WarehouseLocalizationsDe extends WarehouseLocalizations {
   }
 
   @override
-  String get labelUnsure => 'Der Versanddienst hat nicht rechtzeitig geantwortet. Das Etikett ist möglicherweise schon gebucht: Prüfen Sie die Liste der Sendungen, bevor Sie es erneut versuchen.';
+  String get labelUnsure =>
+      'Der Versanddienst hat nicht rechtzeitig geantwortet. Das Etikett ist möglicherweise schon gebucht: Prüfen Sie die Liste der Sendungen, bevor Sie es erneut versuchen.';
 
   @override
   String get shippedDone => 'Versandt ✓';
@@ -507,11 +509,188 @@ class WarehouseLocalizationsDe extends WarehouseLocalizations {
   String get pointCamera => 'Richten Sie die Kamera auf den Barcode des Pakets.';
 
   @override
-  String get cameraRefused => 'Der Kamerazugriff wurde verweigert. Erlauben Sie die Kamera für Kinan Warehouse in den Telefoneinstellungen oder geben Sie die Nummer ein.';
+  String get cameraRefused =>
+      'Der Kamerazugriff wurde verweigert. Erlauben Sie die Kamera für Kinan Warehouse in den Telefoneinstellungen oder geben Sie die Nummer ein.';
 
   @override
-  String get cameraError => 'Die Kamera konnte nicht gestartet werden. Geben Sie die Nummer ein oder verwenden Sie einen Bluetooth-Scanner.';
+  String get cameraError =>
+      'Die Kamera konnte nicht gestartet werden. Geben Sie die Nummer ein oder verwenden Sie einen Bluetooth-Scanner.';
 
   @override
   String get torch => 'Hell';
+
+  @override
+  String get customerStorage => 'Kundenlager';
+
+  @override
+  String get customerServices => 'Kundenservices';
+
+  @override
+  String get noStorage => 'Keine Kundenpakete im Lager';
+
+  @override
+  String get noServices => 'Keine offenen Services';
+
+  @override
+  String get bookedKinanShip => 'Mit Kinan Ship gebucht';
+
+  @override
+  String get toMeasure => 'Zu messen';
+
+  @override
+  String get toDo => 'Offen';
+
+  @override
+  String get waitingCustomer => 'Wartet auf den Kunden';
+
+  @override
+  String get customerProblem => 'Kunde hat ein Problem gemeldet';
+
+  @override
+  String get combineBox => 'In einem Karton zusammenlegen';
+
+  @override
+  String get photoInspection => 'Fotoprüfung';
+
+  @override
+  String get combineAsk => 'Die ausgewählten Pakete in einem Karton zusammenlegen? Das kann hier nicht rückgängig gemacht werden.';
+
+  @override
+  String get combineDoneAsk => 'Sind alle diese Pakete jetzt in einem Karton? Das kann hier nicht rückgängig gemacht werden.';
+
+  @override
+  String get chooseTwo => 'Wählen Sie mindestens 2 Pakete';
+
+  @override
+  String get boxWeight => 'Gewicht des Kartons (g)';
+
+  @override
+  String get measure => 'Messen';
+
+  @override
+  String get saveSize => 'Maße speichern';
+
+  @override
+  String get sizeInvalid => 'Jede Seite muss über 0 und höchstens 270 cm sein';
+
+  @override
+  String get lengthCm => 'Länge (cm)';
+
+  @override
+  String get widthCm => 'Breite (cm)';
+
+  @override
+  String get heightCm => 'Höhe (cm)';
+
+  @override
+  String get kinanPackaging => 'KINAN-Verpackung';
+
+  @override
+  String get kinanPackagingOptional => 'KINAN-Verpackung (optional)';
+
+  @override
+  String get packagingRequired => 'Packen Sie dieses Paket in Kinan-Verpackung um und wählen Sie dann die Größe';
+
+  @override
+  String get choose => 'Auswählen';
+
+  @override
+  String get box => 'Karton';
+
+  @override
+  String get bag => 'Beutel';
+
+  @override
+  String get otherSize => 'Andere Größe';
+
+  @override
+  String get markSent => 'Als versendet markieren';
+
+  @override
+  String get handed => 'An den Versanddienst übergeben';
+
+  @override
+  String get handedAsk => 'Hat der Versanddienst dieses Paket mit dem Etikett mitgenommen?';
+
+  @override
+  String get shipReady => 'Etikett auf das Paket kleben und an den Versanddienst übergeben';
+
+  @override
+  String get shipUnpaid => 'Wartet auf die Zahlung des Kunden';
+
+  @override
+  String get shipPaid => 'Bezahlt. Bereiten Sie es vor; das Büro bucht den Versanddienst';
+
+  @override
+  String get shipChecking => 'Bitte warten: Das Büro prüft diese Buchung';
+
+  @override
+  String get customerNote => 'Hinweis des Kunden';
+
+  @override
+  String get cancelAsked => 'Der Kunde möchte stornieren. Warten Sie auf das Büro';
+
+  @override
+  String photoN(String n) {
+    return 'Foto $n';
+  }
+
+  @override
+  String get maxPhotosSix => 'Bis zu 6 Fotos';
+
+  @override
+  String get importDuty => 'Einfuhrzoll';
+
+  @override
+  String get dutyWho => 'Wer zahlt Einfuhrzoll und Steuer?';
+
+  @override
+  String get dutyHint => 'Das hängt vom Versanddienst und vom Service ab. Der Kunde sieht es in der Bestellung.';
+
+  @override
+  String get dutyUnsure => 'Nicht sicher';
+
+  @override
+  String get dutyKinan => 'Kinan zahlt';
+
+  @override
+  String get dutyCustomer => 'Der Kunde zahlt';
+
+  @override
+  String get dutyAsk =>
+      'Der Kunde liest „Bei der Lieferung ist nichts zu zahlen“. Hat der Versanddienst bestätigt, dass Kinan Zoll und Steuer zahlt?';
+
+  @override
+  String get ddpUnconfirmed => 'DDP angefragt, vom Versanddienst nicht bestätigt';
+
+  @override
+  String get labelBought => 'Ein Etikett wurde gekauft, die Bestellung aber nicht als versendet markiert';
+
+  @override
+  String get labelBuying => 'Für diese Bestellung wird bereits ein Etikett erstellt. Warten Sie einen Moment und aktualisieren Sie.';
+
+  @override
+  String get labelUnclear => 'Der letzte Etikettenkauf hatte keine klare Antwort';
+
+  @override
+  String get labelLook =>
+      'Suchen Sie diese Sendung auf der Website des Versanddienstes. Ist sie gebucht, geben Sie unten die Sendungsnummer ein. Wenn nicht, tippen Sie auf die Schaltfläche.';
+
+  @override
+  String get nothingBooked => 'Nichts gebucht';
+
+  @override
+  String get nothingBookedAsk => 'Haben Sie auf der Website des Versanddienstes geprüft, dass für diese Bestellung nichts gebucht ist?';
+
+  @override
+  String get ourWarehouses => 'Unsere Lager';
+
+  @override
+  String get warehouse => 'Lager';
+
+  @override
+  String get notSet => 'Nicht festgelegt';
+
+  @override
+  String get noAddressYet => 'Straßenadresse noch nicht hinterlegt: keine Pakete hierher senden';
 }

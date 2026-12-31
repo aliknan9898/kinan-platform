@@ -41,14 +41,21 @@ class WarehouseRepositoryImpl implements WarehouseRepository {
   );
 
   @override
-  Future<void> ship(String orderId, {required String carrier, required String tracking, required BoxDetails box, String cost = ''}) =>
-      api.postObject(WarehousePaths.ship(orderId), {
-        'carrier': carrier,
-        'tracking': tracking,
-        'weight_g': box.weightG,
-        'cost': cost,
-        'with': box.withOrders,
-      }, _done);
+  Future<void> ship(
+    String orderId, {
+    required String carrier,
+    required String tracking,
+    required BoxDetails box,
+    String cost = '',
+    DutyPayer duty = DutyPayer.unknown,
+  }) => api.postObject(WarehousePaths.ship(orderId), {
+    'carrier': carrier,
+    'tracking': tracking,
+    'weight_g': box.weightG,
+    'cost': cost,
+    'duties_paid_by': duty.wire,
+    'with': box.withOrders,
+  }, _done);
 
   @override
   Future<RatesAnswer> rates(String orderId, BoxDetails box) => api.postObject(
@@ -67,14 +74,15 @@ class WarehouseRepositoryImpl implements WarehouseRepository {
             via: x.strOrNull('via'),
             eta: x.json['eta'] == null ? null : '${x.json['eta']}',
             ddp: x.flag('ddp'),
+            ddpConfirmed: x.flag('ddp_confirmed'),
           ),
     ], r.strings('errors')),
   );
 
   @override
-  Future<BookedLabel> buyLabel(String orderId, CourierRate rate, BoxDetails box) => api.postObject(
+  Future<BookedLabel> buyLabel(String orderId, CourierRate rate, BoxDetails box, {DutyPayer duty = DutyPayer.unknown}) => api.postObject(
     WarehousePaths.label(orderId),
-    {'carrier': rate.carrier, 'code': rate.code, 'price': rate.price, ...box.toJson()},
+    {'carrier': rate.carrier, 'code': rate.code, 'price': rate.price, 'duties_paid_by': duty.wire, ...box.toJson()},
     (r) => BookedLabel(
       shipmentId: r.str('id'),
       carrier: r.strOrNull('carrier') ?? '',
@@ -84,10 +92,15 @@ class WarehouseRepositoryImpl implements WarehouseRepository {
   );
 
   @override
-  Future<LabelDocument> label(String shipmentId) async {
+  Future<LabelDocument> label(String shipmentId) => _label(WarehousePaths.shipmentLabel(shipmentId));
+
+  @override
+  Future<LabelDocument> storedLabel(String parcelId) => _label(WarehousePaths.storedLabel(parcelId));
+
+  Future<LabelDocument> _label(String path) async {
     try {
       final r = await dio.get<List<int>>(
-        WarehousePaths.shipmentLabel(shipmentId),
+        path,
         options: Options(responseType: ResponseType.bytes, followRedirects: false, validateStatus: (s) => s != null && s < 400),
       );
       if ((r.statusCode ?? 0) < 300) return LabelPdf(r.data ?? const []);
@@ -108,19 +121,147 @@ class WarehouseRepositoryImpl implements WarehouseRepository {
   @override
   Future<void> confirmDelivered(String orderId) => api.postObject(WarehousePaths.delivered(orderId), const <String, dynamic>{}, _done);
 
+  @override
+  Future<void> labelNotBooked(String orderId) => api.postObject(WarehousePaths.notBooked(orderId), const <String, dynamic>{}, _done);
+
+  @override
+  Future<void> setDutyPayer(String shipmentId, DutyPayer duty) =>
+      api.postObject(WarehousePaths.duties(shipmentId), {'duties_paid_by': duty.wire}, _done);
+
+  @override
+  Future<List<WarehouseAddress>> addresses() => api.getObject(
+    WarehousePaths.addresses,
+    (r) => [
+      for (final w in r.objects('warehouses'))
+        WarehouseAddress(
+          key: w.str('key'),
+          name: w.strOrNull('name') ?? w.str('key'),
+          address: [
+            for (final k in const ['recipient', 'line1', 'line2', 'city', 'region', 'postal_code', 'country', 'phone']) ?w.strOrNull(k),
+          ].join(', '),
+          localAddress: w.strOrNull('local_address'),
+          hours: w.strOrNull('hours'),
+        ),
+      for (final w in r.objects('pending'))
+        WarehouseAddress(
+          key: '',
+          name: w.strOrNull('name') ?? '',
+          address: [?w.strOrNull('city'), ?w.strOrNull('country')].join(', '),
+          pending: true,
+        ),
+    ],
+  );
+
+  @override
+  Future<void> combineStored(List<String> parcelIds, {required int weightG, String location = ''}) =>
+      api.postObject(WarehousePaths.storageCombine, {'parcel_ids': parcelIds, 'weight_g': weightG, 'location': location}, _done);
+
+  @override
+  Future<void> measureStored(String parcelId, ParcelSize size) =>
+      api.postObject(WarehousePaths.storedMeasure(parcelId), size.toJson(), _done);
+
+  @override
+  Future<void> sendStored(String parcelId, {required String carrier, required String tracking}) =>
+      api.postObject(WarehousePaths.storedSent(parcelId), {'carrier': carrier, 'tracking': tracking}, _done);
+
+  @override
+  Future<void> handOverStored(String parcelId) => api.postObject(WarehousePaths.storedHandover(parcelId), const <String, dynamic>{}, _done);
+
+  @override
+  Future<void> sendServicePhotos(String jobId, List<String> dataUrls) =>
+      api.postObject(WarehousePaths.servicePhotos(jobId), {'images': dataUrls}, _done);
+
+  @override
+  Future<List<int>> servicePhoto(String jobId, int n) => api.bytes(WarehousePaths.servicePhoto(jobId, n));
+
+  @override
+  Future<void> combineService(String jobId, {required int weightG, String location = ''}) =>
+      api.postObject(WarehousePaths.serviceCombine(jobId), {'weight_g': weightG, 'location': location}, _done);
+
   // ---------- decoding ----------
   static int? _int(JsonReader r, String k) => r.numOrNull(k)?.round();
 
   static WarehouseOverview decodeOverview(JsonReader r) {
     final counts = r.objOrNull('counts');
+    final packaging = r.objOrNull('packaging');
+    final repack = r.flag('repack_required');
     return WarehouseOverview(
       counts: {for (final k in counts?.json.keys ?? const <String>[]) k: counts!.intOrNull(k) ?? 0},
       expected: r.objects('expected').map(_parcel).toList(),
       stock: r.objects('in_stock').map(_parcel).toList(),
       orders: r.objects('orders').map(_order).toList(),
       shipments: r.objects('shipments').map(_shipment).toList(),
+      storage: [
+        for (final c in r.objects('storage'))
+          StorageCustomer(
+            id: c.str('id'),
+            recipient: c.strOrNull('recipient') ?? '',
+            kinanId: c.strOrNull('kinan_id'),
+            warehouse: c.strOrNull('warehouse_name'),
+            parcels: [for (final p in c.objects('parcels')) _stored(p, repack: repack)],
+          ),
+      ],
+      services: r.objects('services').map(_service).toList(),
+      packaging: [
+        for (final key in packaging?.json.keys ?? const <String>[])
+          if (packaging!.objOrNull(key) case final p?)
+            Packaging(
+              key: key,
+              name: p.strOrNull('name') ?? key,
+              lengthCm: p.numOrNull('length_cm'),
+              widthCm: p.numOrNull('width_cm'),
+              heightCm: p.numOrNull('height_cm'),
+            ),
+      ],
+      repackRequired: repack,
     );
   }
+
+  static StoredParcel _stored(JsonReader r, {bool repack = false}) {
+    final b = r.objOrNull('booking');
+    final care = r.objOrNull('care');
+    final size = r.strOrNull('size');
+    final packaging = r.strOrNull('packaging');
+    return StoredParcel(
+      id: r.str('id'),
+      tracking: r.strOrNull('tracking') ?? '—',
+      weightG: _int(r, 'weight_g'),
+      location: r.strOrNull('location'),
+      size: size,
+      packaging: packaging,
+      combined: r.intOrNull('combined') ?? 0,
+      toMeasure: size == null || (repack && packaging == null),
+      booking: b == null
+          ? null
+          : StoredBooking(
+              ref: b.str('ref'),
+              status: b.strOrNull('status') ?? '',
+              carrier: b.strOrNull('carrier'),
+              to: b.strOrNull('to'),
+              incoterm: b.strOrNull('incoterm'),
+              tracking: b.strOrNull('tracking'),
+              hasLabel: b.flag('label'),
+            ),
+      serviceLabel: care?.strOrNull('service_label'),
+      serviceRef: care?.strOrNull('ref'),
+    );
+  }
+
+  static ServiceJob _service(JsonReader r) => ServiceJob(
+    id: r.str('id'),
+    ref: r.strOrNull('ref') ?? '',
+    service: r.strOrNull('service') ?? '',
+    serviceLabel: r.strOrNull('service_label') ?? '',
+    status: r.strOrNull('status') ?? '',
+    recipient: r.strOrNull('recipient') ?? '',
+    kinanId: r.strOrNull('kinan_id'),
+    warehouse: r.strOrNull('warehouse_name'),
+    parcels: r.objects('parcels').map(_stored).toList(),
+    note: r.strOrNull('note'),
+    problem: r.strOrNull('problem'),
+    photos: r.intOrNull('photos') ?? 0,
+    cancelRequested: r.flag('cancel_requested'),
+  );
 
   static Parcel _parcel(JsonReader r) => Parcel(
     id: r.str('id'),
@@ -132,6 +273,7 @@ class WarehouseRepositoryImpl implements WarehouseRepository {
     shop: r.strOrNull('shop'),
     orderId: r.strOrNull('order_id'),
     location: r.strOrNull('location'),
+    warehouse: r.strOrNull('warehouse_name'),
     weightG: _int(r, 'weight_g'),
     receivedAt: r.timeOrNull('received_at'),
     unmatched: r.flag('unmatched'),
@@ -159,6 +301,14 @@ class WarehouseRepositoryImpl implements WarehouseRepository {
         InspectionItem(title: i.strOrNull('title') ?? '', props: i.strOrNull('props') ?? '', qty: i.intOrNull('qty') ?? 1),
     ],
     combineWith: r.strings('combine_with'),
+    labelPurchase: switch (r.objOrNull('label_purchase')) {
+      final p? => LabelPurchase(
+        state: p.strOrNull('state') ?? 'unclear',
+        carrier: p.strOrNull('carrier'),
+        tracking: p.strOrNull('tracking'),
+      ),
+      _ => null,
+    },
   );
 
   static Shipment _shipment(JsonReader r) {
@@ -183,6 +333,7 @@ class WarehouseRepositoryImpl implements WarehouseRepository {
       hasLabel: r.objOrNull('label') != null,
       trackingUrl: url?.scheme == 'https' ? url : null,
       shippedAt: r.timeOrNull('shipped_at'),
+      duty: DutyPayer.of(r.strOrNull('duties_paid_by')),
     );
   }
 
@@ -205,6 +356,7 @@ class WarehouseRepositoryImpl implements WarehouseRepository {
       parcelsReceived: rb.intOrNull('parcels_received') ?? 0,
       parcelsTotal: rb.intOrNull('parcels_total') ?? 0,
       location: rb.strOrNull('location'),
+      warehouse: rb.strOrNull('warehouse'),
       weightG: _int(rb, 'weight_g'),
       next: rb.strOrNull('next'),
       inspectionOrderId: rb.strOrNull('inspection_order_id'),

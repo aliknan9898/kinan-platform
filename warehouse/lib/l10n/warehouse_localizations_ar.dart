@@ -515,4 +515,177 @@ class WarehouseLocalizationsAr extends WarehouseLocalizations {
 
   @override
   String get torch => 'الإضاءة';
+
+  @override
+  String get customerStorage => 'تخزين العملاء';
+
+  @override
+  String get customerServices => 'خدمات العملاء';
+
+  @override
+  String get noStorage => 'لا توجد طرود مخزنة للعملاء';
+
+  @override
+  String get noServices => 'لا توجد خدمات للتنفيذ';
+
+  @override
+  String get bookedKinanShip => 'محجوز عبر Kinan Ship';
+
+  @override
+  String get toMeasure => 'بحاجة إلى قياس';
+
+  @override
+  String get toDo => 'مطلوب';
+
+  @override
+  String get waitingCustomer => 'بانتظار العميل';
+
+  @override
+  String get customerProblem => 'أبلغ العميل عن مشكلة';
+
+  @override
+  String get combineBox => 'اجمعها في صندوق واحد';
+
+  @override
+  String get photoInspection => 'فحص بالصور';
+
+  @override
+  String get combineAsk => 'جمع الطرود المختارة في صندوق واحد؟ لا يمكن التراجع عن ذلك من هنا.';
+
+  @override
+  String get combineDoneAsk => 'هل أصبحت كل هذه الطرود في صندوق واحد؟ لا يمكن التراجع عن ذلك هنا.';
+
+  @override
+  String get chooseTwo => 'اختر طردين على الأقل';
+
+  @override
+  String get boxWeight => 'وزن الصندوق (غرام)';
+
+  @override
+  String get measure => 'قياس';
+
+  @override
+  String get saveSize => 'حفظ القياسات';
+
+  @override
+  String get sizeInvalid => 'يجب أن يكون كل ضلع أكبر من 0 وحتى 270 سم';
+
+  @override
+  String get lengthCm => 'الطول (سم)';
+
+  @override
+  String get widthCm => 'العرض (سم)';
+
+  @override
+  String get heightCm => 'الارتفاع (سم)';
+
+  @override
+  String get kinanPackaging => 'تغليف KINAN';
+
+  @override
+  String get kinanPackagingOptional => 'تغليف KINAN (اختياري)';
+
+  @override
+  String get packagingRequired => 'أعد تغليف هذا الطرد بتغليف Kinan، ثم اختر مقاسه';
+
+  @override
+  String get choose => 'اختر';
+
+  @override
+  String get box => 'صندوق';
+
+  @override
+  String get bag => 'كيس';
+
+  @override
+  String get otherSize => 'مقاس آخر';
+
+  @override
+  String get markSent => 'تم إرساله';
+
+  @override
+  String get handed => 'سُلّم لشركة الشحن';
+
+  @override
+  String get handedAsk => 'هل استلمت شركة الشحن هذا الطرد والبوليصة عليه؟';
+
+  @override
+  String get shipReady => 'ضع البوليصة على الطرد وسلّمه لشركة الشحن';
+
+  @override
+  String get shipUnpaid => 'بانتظار دفع العميل';
+
+  @override
+  String get shipPaid => 'مدفوع. جهّزه؛ الإدارة تحجز شركة الشحن';
+
+  @override
+  String get shipChecking => 'انتظر: الإدارة تراجع هذا الحجز';
+
+  @override
+  String get customerNote => 'ملاحظة العميل';
+
+  @override
+  String get cancelAsked => 'طلب العميل الإلغاء. انتظر المكتب';
+
+  @override
+  String photoN(String n) {
+    return 'صورة $n';
+  }
+
+  @override
+  String get maxPhotosSix => '6 صور كحد أقصى';
+
+  @override
+  String get importDuty => 'الجمارك';
+
+  @override
+  String get dutyWho => 'من يدفع الجمارك والضريبة؟';
+
+  @override
+  String get dutyHint => 'يتوقف على شركة الشحن وطريقة الشحن. يرى العميل هذا في طلبه.';
+
+  @override
+  String get dutyUnsure => 'غير مؤكد';
+
+  @override
+  String get dutyKinan => 'Kinan تدفع';
+
+  @override
+  String get dutyCustomer => 'العميل يدفع';
+
+  @override
+  String get dutyAsk => 'سيقرأ العميل «لن تدفع شيئًا عند الاستلام». هل أكدت شركة الشحن أن Kinan تدفع الجمارك والضريبة؟';
+
+  @override
+  String get ddpUnconfirmed => 'طُلب DDP ولم تؤكده شركة الشحن';
+
+  @override
+  String get labelBought => 'تم شراء بوليصة، لكن الطلب لم يُسجَّل كمشحون';
+
+  @override
+  String get labelBuying => 'يجري الآن إصدار بوليصة لهذا الطلب. انتظر قليلاً ثم حدّث الصفحة.';
+
+  @override
+  String get labelUnclear => 'لم يصل رد واضح على آخر شراء للبوليصة';
+
+  @override
+  String get labelLook => 'ابحث عن الشحنة في موقع شركة الشحن. إذا كانت محجوزة، أدخل رقم تتبعها أدناه. وإن لم تكن، فاضغط الزر.';
+
+  @override
+  String get nothingBooked => 'لا يوجد حجز';
+
+  @override
+  String get nothingBookedAsk => 'هل تأكدت في موقع شركة الشحن أنه لا يوجد حجز لهذا الطلب؟';
+
+  @override
+  String get ourWarehouses => 'مستودعاتنا';
+
+  @override
+  String get warehouse => 'المستودع';
+
+  @override
+  String get notSet => 'غير مضبوط';
+
+  @override
+  String get noAddressYet => 'لم يُضف عنوان الشارع بعد: لا ترسل طرودًا إلى هنا';
 }

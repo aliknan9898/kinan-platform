@@ -517,4 +517,178 @@ class WarehouseLocalizationsEn extends WarehouseLocalizations {
 
   @override
   String get torch => 'Light';
+
+  @override
+  String get customerStorage => 'Customer storage';
+
+  @override
+  String get customerServices => 'Customer services';
+
+  @override
+  String get noStorage => 'No customer parcels in storage';
+
+  @override
+  String get noServices => 'No services to do';
+
+  @override
+  String get bookedKinanShip => 'Booked with Kinan Ship';
+
+  @override
+  String get toMeasure => 'To measure';
+
+  @override
+  String get toDo => 'To do';
+
+  @override
+  String get waitingCustomer => 'Waiting for the customer';
+
+  @override
+  String get customerProblem => 'Customer reported a problem';
+
+  @override
+  String get combineBox => 'Combine into one box';
+
+  @override
+  String get photoInspection => 'Photo inspection';
+
+  @override
+  String get combineAsk => 'Combine the chosen parcels into one box? This cannot be undone here.';
+
+  @override
+  String get combineDoneAsk => 'Are all these parcels in one box now? This cannot be undone here.';
+
+  @override
+  String get chooseTwo => 'Choose at least 2 parcels';
+
+  @override
+  String get boxWeight => 'Weight of the box (g)';
+
+  @override
+  String get measure => 'Measure';
+
+  @override
+  String get saveSize => 'Save size';
+
+  @override
+  String get sizeInvalid => 'Each side must be above 0 and up to 270 cm';
+
+  @override
+  String get lengthCm => 'Length (cm)';
+
+  @override
+  String get widthCm => 'Width (cm)';
+
+  @override
+  String get heightCm => 'Height (cm)';
+
+  @override
+  String get kinanPackaging => 'KINAN packaging';
+
+  @override
+  String get kinanPackagingOptional => 'KINAN packaging (optional)';
+
+  @override
+  String get packagingRequired => 'Repack this parcel in Kinan packaging, then choose its size';
+
+  @override
+  String get choose => 'Choose';
+
+  @override
+  String get box => 'Box';
+
+  @override
+  String get bag => 'Bag';
+
+  @override
+  String get otherSize => 'Other size';
+
+  @override
+  String get markSent => 'Mark as sent';
+
+  @override
+  String get handed => 'Handed to the carrier';
+
+  @override
+  String get handedAsk => 'Has the carrier taken this parcel, with the label on it?';
+
+  @override
+  String get shipReady => 'Put the label on the parcel and give it to the carrier';
+
+  @override
+  String get shipUnpaid => 'Waiting for the customer to pay';
+
+  @override
+  String get shipPaid => 'Paid. Get it ready; the office books the carrier';
+
+  @override
+  String get shipChecking => 'Wait: the office is checking this booking';
+
+  @override
+  String get customerNote => 'Customer note';
+
+  @override
+  String get cancelAsked => 'The customer asked to cancel. Wait for the office';
+
+  @override
+  String photoN(String n) {
+    return 'Photo $n';
+  }
+
+  @override
+  String get maxPhotosSix => 'Up to 6 photos';
+
+  @override
+  String get importDuty => 'Import duty';
+
+  @override
+  String get dutyWho => 'Who pays the import duty and tax?';
+
+  @override
+  String get dutyHint => 'It depends on the courier and the service. The customer sees this on the order.';
+
+  @override
+  String get dutyUnsure => 'Not sure';
+
+  @override
+  String get dutyKinan => 'Kinan pays';
+
+  @override
+  String get dutyCustomer => 'The customer pays';
+
+  @override
+  String get dutyAsk => 'The customer will read “Nothing to pay on delivery”. Did the courier confirm that Kinan pays the duty and tax?';
+
+  @override
+  String get ddpUnconfirmed => 'DDP asked for, not confirmed by the carrier';
+
+  @override
+  String get labelBought => 'A label was bought, but the order was not marked as shipped';
+
+  @override
+  String get labelBuying => 'A label for this order is already being made. Wait a moment and refresh.';
+
+  @override
+  String get labelUnclear => 'The last label purchase had no clear answer';
+
+  @override
+  String get labelLook =>
+      'Look for this shipment on the courier’s website. If it is booked, enter its tracking number below. If not, tap the button.';
+
+  @override
+  String get nothingBooked => 'Nothing is booked';
+
+  @override
+  String get nothingBookedAsk => 'Did you check on the courier’s website that nothing is booked for this order?';
+
+  @override
+  String get ourWarehouses => 'Our warehouses';
+
+  @override
+  String get warehouse => 'Warehouse';
+
+  @override
+  String get notSet => 'Not set';
+
+  @override
+  String get noAddressYet => 'Street address not added yet: do not send parcels here';
 }

@@ -12,6 +12,7 @@ import '../support/warehouse_test_app.dart';
 
 Future<void> tapKey(WidgetTester t, String key) async {
   await t.ensureVisible(find.byKey(Key(key)));
+  await t.pumpAndSettle();
   await t.tap(find.byKey(Key(key)));
   await t.pumpAndSettle();
 }
@@ -33,6 +34,7 @@ void main() {
         'tracking': 'SF100200300',
         'kinan_id': '',
         'location': 'A-01',
+        'warehouse': '',
         'weight_g': 850,
         'qc': 'pass',
         'update': false,
@@ -197,6 +199,7 @@ void main() {
         'tracking': 'DHL777',
         'weight_g': 850,
         'cost': '12.5',
+        'duties_paid_by': '',
         'with': ['mko_order0002'],
       });
       expect(find.text('DHL123456'), findsOneWidget, reason: 'the shipments queue opens');
@@ -217,6 +220,7 @@ void main() {
         'carrier': 'dhl',
         'code': 'P',
         'price': 21.4,
+        'duties_paid_by': '',
         'with': ['mko_order0002'],
         'weight_g': 850,
       });
@@ -274,9 +278,15 @@ void main() {
         final app = WarehouseTestApp(Warehouse().call, language: language, theme: 'dark');
         await app.pump(t, size: size);
         expect(find.descendant(of: find.byType(KBand), matching: find.byType(KObject)), findsOneWidget);
-        for (final q in ['orders', 'stock', 'shipments']) {
+        for (final q in ['orders', 'stock', 'storage', 'services', 'shipments']) {
           await tapKey(t, 'queue.tab.$q');
-          await t.drag(find.byType(CustomScrollView), const Offset(0, -1500));
+          final page = find.byType(CustomScrollView);
+          for (var i = 0; i < 6; i++) {
+            await t.drag(page, const Offset(0, -500));
+            await t.pumpAndSettle();
+          }
+          t.widget<CustomScrollView>(page).controller?.jumpTo(0);
+          await t.drag(page, const Offset(0, 6000));
           await t.pumpAndSettle();
         }
         expect(t.takeException(), isNull);

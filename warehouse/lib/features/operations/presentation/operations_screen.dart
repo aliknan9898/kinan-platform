@@ -180,6 +180,10 @@ class _OperationsScreenState extends ConsumerState<OperationsScreen> with Widget
                         ),
                 ),
               ),
+              SliverPadding(
+                padding: EdgeInsetsDirectional.symmetric(horizontal: side),
+                sliver: const SliverToBoxAdapter(child: _Addresses()),
+              ),
               const SliverToBoxAdapter(child: WarehouseFooter()),
             ],
           ),
@@ -193,6 +197,8 @@ class _OperationsScreenState extends ConsumerState<OperationsScreen> with Widget
       : switch (_queue) {
           WarehouseQueue.expected => t.noExpected,
           WarehouseQueue.stock => t.emptyWarehouse,
+          WarehouseQueue.storage => t.noStorage,
+          WarehouseQueue.services => t.noServices,
           WarehouseQueue.orders => t.noOrders,
           WarehouseQueue.shipments => t.noShipments,
         };
@@ -210,6 +216,11 @@ class _OperationsScreenState extends ConsumerState<OperationsScreen> with Widget
       'attention' => t.needsAttention,
       'hold' => t.storedWait,
       'in_transit' => t.inTransit,
+      'kinan_ship' => t.bookedKinanShip,
+      'to_measure' => t.toMeasure,
+      'paid' => t.toDo,
+      'review' => t.waitingCustomer,
+      'problem' => t.customerProblem,
       _ => t.delivered,
     };
     final search = KField(
@@ -275,6 +286,8 @@ class _OperationsScreenState extends ConsumerState<OperationsScreen> with Widget
                     label: switch (q) {
                       WarehouseQueue.expected => t.expected,
                       WarehouseQueue.stock => t.inStock,
+                      WarehouseQueue.storage => t.customerStorage,
+                      WarehouseQueue.services => t.customerServices,
                       WarehouseQueue.orders => t.orders,
                       WarehouseQueue.shipments => t.shipments,
                     },
@@ -307,6 +320,45 @@ class _OperationsScreenState extends ConsumerState<OperationsScreen> with Widget
               ),
             ],
         ],
+      ),
+    );
+  }
+}
+
+/// "Our warehouses": where parcels are sent to, added by the owner in Admin.
+class _Addresses extends ConsumerWidget {
+  const _Addresses();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final list = ref.watch(addressesProvider).value ?? const <WarehouseAddress>[];
+    if (list.isEmpty) return const SizedBox.shrink();
+    final t = WarehouseLocalizations.of(context);
+    final type = KinanType.of(context);
+    final muted = type.body(size: 14, color: context.k.muted);
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(top: 16),
+      child: KPanel(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 12,
+          children: [
+            Text(t.ourWarehouses, style: type.h2),
+            for (final w in list)
+              SelectionArea(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(w.name, style: type.body(weight: FontWeight.w700)),
+                    Text(w.address, style: muted, textDirection: TextDirection.ltr),
+                    if (w.localAddress != null) Text(w.localAddress!),
+                    if (w.hours != null) Text(w.hours!, style: muted),
+                    if (w.pending) Text(t.noAddressYet, style: muted),
+                  ],
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
