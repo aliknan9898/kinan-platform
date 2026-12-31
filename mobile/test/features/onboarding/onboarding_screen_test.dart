@@ -34,7 +34,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Follow every step'), findsOneWidget);
     expect(find.byKey(const Key('onboarding.skip')), findsNothing, reason: 'the last slide has only "Start shopping"');
-    expect(find.text('Start shopping'), findsOneWidget);
+    // The shop behind it has a key with the same words.
+    expect(find.descendant(of: find.byKey(const Key('onboarding.next')), matching: find.text('Start shopping')), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('onboarding.next')));
     await tester.pumpAndSettle();

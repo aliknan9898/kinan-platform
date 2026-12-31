@@ -512,5 +512,19 @@
   "emailCodeOther": "استخدام بريد آخر",
   "storedNote": "نحتفظ به ونشحنه في صندوق واحد مع طلباتك المخزّنة الأخرى.",
   "storedShip": "اشحن طلباتي المخزّنة الآن",
-  "storedShipped": "طلبات مخزّنة ستُشحن معاً: {count}"
+  "storedShipped": "طلبات مخزّنة ستُشحن معاً: {count}",
+  "homeHeroTitle": "كل المتاجر في سلة واحدة",
+  "homeHeroBody": "اطلب من بائعين مختلفين وادفع مرة واحدة. نجمع شحنتك وتتابع كل خطوة.",
+  "homeStart": "ابدأ التسوق",
+  "homePriceTitle": "اعرف تكلفة الشحن قبل الدفع",
+  "homePriceBody": "المنتجات التي تحمل شارة DDP تشمل الضرائب والجمارك، ولا رسوم عند التسليم.",
+  "homeCartTitle": "سلة واحدة لعدة متاجر",
+  "homeCartBody": "ادفع مرة واحدة، ونحن نجمع شحنتك لك.",
+  "homeTrackTitle": "تابع كل خطوة",
+  "homeTrackBody": "من الدفع حتى باب منزلك.",
+  "savedUndo": "تراجع",
+  "savedPriceDropped": "انخفض سعرها",
+  "savedCheaperBy": "انخفض {amount} منذ حفظته",
+  "savedEmailWhenBack": "نراسلك عند توفّره",
+  "savedRemoveLabel": "إزالة من المحفوظات"
 }

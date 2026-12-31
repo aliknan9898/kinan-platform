@@ -61,6 +61,16 @@ void main() {
             'in_stock': true,
             'currency': 'USD',
           },
+          {
+            'listing_id': 'lst_qa2',
+            'title': 'Desk lamp',
+            'title_ar': '',
+            'image': null,
+            'price': 9,
+            'price_when_saved': 10,
+            'in_stock': false,
+            'currency': 'USD',
+          },
         ]),
         _ => json(200, {'items': <Object>[]}),
       },
@@ -205,17 +215,36 @@ void main() {
     expect(sent.containsKey('id'), isFalse, reason: 'the backend assigns the id of a new address');
   });
 
-  testWidgets('saved items show the price drop and can be removed', (tester) async {
+  testWidgets('saved items: how much cheaper, the filter, sold out, remove and Undo', (tester) async {
     final app = await open(tester);
     app.container.read(shellTabProvider.notifier).show(ShellTab.account);
     await tester.pumpAndSettle();
     tester.state<NavigatorState>(find.byType(Navigator).first).push(SavedScreen.route());
     await tester.pumpAndSettle();
     expect(find.text('Linen cushion cover'), findsOneWidget);
-    expect(find.text('Price dropped from \$17.99'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('saved.remove.lst_qa1')));
+    expect(find.text('Cheaper by \$2.00 since you saved it'), findsOneWidget);
+    expect(find.textContaining('We email you when it is back'), findsOneWidget);
+    // Sold out: a lower price is no use yet, so it is not among the cheaper ones.
+    expect(find.text('Price dropped (1)'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('saved.cheaper')));
     await tester.pumpAndSettle();
-    expect(app.adapter.calls.any((c) => c.method == 'DELETE' && c.path == '/api/buyer/wishlist/lst_qa1'), isTrue);
+    expect(find.text('Desk lamp'), findsNothing);
+    await tester.tap(find.byKey(const Key('saved.all')));
+    await tester.pumpAndSettle();
+    expect(find.text('Desk lamp'), findsOneWidget);
+
+    final heart = find.byKey(const Key('saved.remove.lst_qa1'));
+    expect(tester.getSize(heart).shortestSide, greaterThanOrEqualTo(48));
+    await tester.tap(heart);
+    await tester.pumpAndSettle();
+    List<String> calls() => [
+      for (final c in app.adapter.calls)
+        if (c.path == '/api/buyer/wishlist/lst_qa1') c.method,
+    ];
+    expect(calls(), ['DELETE']);
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect(calls(), ['DELETE', 'POST']);
   });
 
   testWidgets('customer creates a request and accepts a quote into the cart', (tester) async {

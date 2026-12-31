@@ -10,6 +10,7 @@ import '../../../core/ui/kinan_ui.dart';
 import '../../../core/ui/widgets.dart';
 import '../../../l10n/app_localizations.dart';
 import '../catalog_module.dart';
+import 'home_3d.dart';
 import '../domain/storefront.dart';
 
 /// The Categories tab (A20): every category that has products deliverable to the chosen country, with its count.
@@ -93,21 +94,29 @@ class _CategoryTile extends StatelessWidget {
           key: Key('categories.${category.id}'),
           onTap: () => Navigator.of(context).push(CatalogRoutes.category(category.id)),
           child: Padding(
-            padding: const EdgeInsetsDirectional.symmetric(horizontal: 14, vertical: 10),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.center,
+            padding: const EdgeInsetsDirectional.fromSTEB(12, 8, 6, 8),
+            child: Row(
+              spacing: 4,
               children: [
-                Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: type.body(weight: FontWeight.w600),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: type.body(weight: FontWeight.w600),
+                      ),
+                      Text(
+                        '${category.count}',
+                        style: type.body(size: 12, color: k.muted).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+                      ),
+                    ],
+                  ),
                 ),
-                Text(
-                  '${category.count}',
-                  style: type.body(size: 12, color: k.muted).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
-                ),
+                HomeArt(departmentArt(category.id), height: 46),
               ],
             ),
           ),

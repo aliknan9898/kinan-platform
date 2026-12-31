@@ -73,13 +73,16 @@ class StoreTopBar extends ConsumerWidget {
                         const SizedBox(width: 2),
                       ],
                       // The brand gives way (scales down) on narrow phones when the back button is shown.
-                      Flexible(
-                        child: GestureDetector(
-                          onTap: canPop ? () => Navigator.of(context).popUntil((r) => r.isFirst) : null,
-                          child: const FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerStart, child: KBrand()),
+                      // It takes all the room that is left, so the buttons stay at the edge on tablets too.
+                      Expanded(
+                        child: Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: GestureDetector(
+                            onTap: canPop ? () => Navigator.of(context).popUntil((r) => r.isFirst) : null,
+                            child: const FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerStart, child: KBrand()),
+                          ),
                         ),
                       ),
-                      const Spacer(),
                       KIconButton(
                         key: const Key('topbar.seller'),
                         icon: KinanIcon.seller,
