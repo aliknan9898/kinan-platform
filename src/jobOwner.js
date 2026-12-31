@@ -10,6 +10,9 @@
  *       RUN_JOBS=1  always eligible
  *       RUN_JOBS=0 with IMPORT_JOBS=1  only the catalogue jobs (product imports, category shops, price and stock
  *                   checks): no orders, payouts, customer messages or accounts
+ *       RUN_JOBS=0 with JOB_GROUPS=payments,backups,cleanup
+ *                   only the groups named, next to the catalogue jobs when IMPORT_JOBS=1 (or with "imports" in the list).
+ *                   For switching the jobs on again one group at a time; an unknown name is ignored and logged
  *       unset       eligible only on the Render service listed in JOBS_SERVICE (names or ids; default the kinan
  *                   service: "kinan", its slug "kinan-17ma" and its id), or locally
  *                   (no RENDER_SERVICE_NAME). A copy of the app under another Render name stays web-only.
@@ -30,11 +33,20 @@ function eligible(env = process.env) {
   return { ok: false, why: `Render service "${name || id}" is not the jobs owner (${owners.join(', ')})` };
 }
 
-/** Which scheduled jobs this process was asked to run: 'all', 'imports' or 'off'. */
-function mode(env = process.env) {
-  if (eligible(env).ok) return 'all';
-  return env.RUN_JOBS === '0' && env.IMPORT_JOBS === '1' ? 'imports' : 'off';
+/** The groups that can run without the rest of the scheduled jobs (started by startGroups() in src/jobs.js). */
+const GROUPS = ['imports', 'payments', 'backups', 'cleanup'];
+
+/** The job groups this process was asked to run: { groups: ['all'] | names, unknown: names that do not exist }. */
+function plan(env = process.env) {
+  if (eligible(env).ok) return { groups: ['all'], unknown: [] };
+  if (env.RUN_JOBS !== '0') return { groups: [], unknown: [] }; // another Render service: never the jobs owner
+  const asked = String(env.JOB_GROUPS || '').split(',').map((x) => x.trim().toLowerCase()).filter(Boolean);
+  if (env.IMPORT_JOBS === '1') asked.push('imports');
+  return { groups: GROUPS.filter((g) => asked.includes(g)), unknown: [...new Set(asked.filter((g) => !GROUPS.includes(g)))] };
 }
+
+/** Short form of plan(): 'all', 'off', or the names of the groups ('imports', 'imports,payments'). */
+function mode(env = process.env) { return plan(env).groups.join(',') || 'off'; }
 
 /**
  * Start `start()` once this process owns the jobs. Resolves to a handle: { owner, stop() }.
@@ -75,4 +87,4 @@ async function run(start, { pool = null, env = process.env, retryMs = 60e3, log 
   return handle;
 }
 
-module.exports = { mode, eligible, run, LOCK_KEY };
+module.exports = { GROUPS, plan, mode, eligible, run, LOCK_KEY };

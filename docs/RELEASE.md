@@ -51,6 +51,22 @@ A second Render web service built from the development branch, with:
    - No `[error]` lines in the first 10 minutes.
 6. **Record** the commit, the time and the smoke result in the change report.
 
+## Switching the scheduled jobs on again
+
+Production has run with `RUN_JOBS=0` and `IMPORT_JOBS=1`: only the catalogue jobs. `JOB_GROUPS` adds the others one group at a
+time. Each step changes a production variable in Render and needs the owner's approval.
+
+1. **Count what waits:** `DATABASE_URL=… node scripts/jobs-backlog.js`. It is read-only and prints counts only.
+2. **`JOB_GROUPS=backups,cleanup`:** the nightly email copy and, once its keys are set, the encrypted R2 copy. Wait for one good
+   copy (`backup_last`, Admin → Backup & Data) and test a restore (`BACKUP_RESTORE.md`).
+3. **`JOB_GROUPS=backups,cleanup,payments`:** finishes stored Stripe events and checks unpaid card orders from the last 3 days. A payment
+   found this way does what any payment does: it buys from the supplier and emails the customer. Look at the count of
+   `stripe_events` and `unpaid_card_recent` first; orders older than 3 days are compared with Stripe by hand.
+4. **`RUN_JOBS=1`:** everything else, including supplier updates, customer messages and payouts. Decide on scheduled notifications,
+   abandoned carts and waiting payouts first: they are sent within minutes to hours.
+
+To stop: remove the group from `JOB_GROUPS`. The log line `[jobs] only these job groups run here: …` shows what is on.
+
 ## Rollback
 
 | Situation | Action | Time |

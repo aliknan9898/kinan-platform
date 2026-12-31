@@ -28,6 +28,7 @@ Delivery checks (one per country) are the main cost: about 12 calls per product.
 | Variable | Default | Meaning |
 |---|---|---|
 | `IMPORT_JOBS=1` with `RUN_JOBS=0` | off | Run only the catalogue jobs (imports, price/stock refresh, category shops). No order, payout, email or customer jobs. |
+| `JOB_GROUPS` with `RUN_JOBS=0` | empty | Job groups to run without the rest: `imports`, `payments`, `backups`, `cleanup`. See [RELEASE](RELEASE.md#switching-the-scheduled-jobs-on-again). |
 | `AE_IMPORT_WORKERS` | 5 | Products handled at the same time |
 | `ALIEXPRESS_MIN_GAP_MS` / `ALIEXPRESS_FAST_GAP_MS` | 1200 / 400 | First and shortest gap between calls |
 | `IMPORT_MEMORY_MAX_PCT` | 85 | Imports pause above this share of container memory or heap |

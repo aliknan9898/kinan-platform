@@ -79,15 +79,16 @@ function startCatalogueJobs() {
 
 function startJobs() {
   startCatalogueJobs();
+  startPaymentJobs({ taobao: true });
+  startBackupJobs();
+  startCleanupJobs();
   // Partner API upkeep (fulfilment, webhooks, Shopify connector) when the owner has switched ordering on
   if (require('./partner/pg').enabled()) { try { require('./partner/pg').pool() && require('./partner/http').startWorkers(); } catch (e) { console.warn('[partner] workers not started:', e.message); } }
   try { require('./publicApi').startWorkers(); } catch (e) { console.warn('[public-api] workers not started:', e.message); }
   const updateCatalogue = () => weeklyCatalogue.tick().catch((error) => console.warn('[weekly catalogue]', error.message));
   void updateCatalogue();
   every(5 * 60e3, updateCatalogue);
-  every(30e3, webhooks.processInbox);
   every(60e3, () => require('./services/notificationCenter').tick()); // notifications scheduled in Admin
-  every(3600e3, () => webhooks.checkUnpaidCards()); // card payments whose webhook failed or never came
   every(3600e3, async () => { await require('./ship/bookings').checkUnpaid(); require('./services/storedShip').releaseUnpaid(); }); // Kinan Ship: payments the webhook missed, then stored parcels nobody paid for are freed
   every(3600e3, () => require('./services/parcelCare').tidy()); // services on stored parcels: missed payments, unpaid requests, old photos
   every(5 * 60e3, () => require('./services/collect').tick()); // collection plans, and warnings before free storage ends
@@ -99,7 +100,6 @@ function startJobs() {
   every(config.orderSyncMinutes * 60e3, orders.syncOpen);
   every(30 * 60e3, () => require('./services/tracking').refreshOpen()); // parcel steps + milestone notices (left the country, arrived, out for delivery, delivered)
   every(6 * 3600e3, sellerAuth.refreshAllDue);
-  every(3600e3, async () => cleanup());
   every(3600e3, async () => warehouse.releaseExpired());
   every(10 * 60e3, async () => warehouse.retrySettlements()); // shipping settlements that failed at dispatch
   every(3600e3, async () => { growth.payReferrals(); growth.wishlistAlerts(); });
@@ -125,8 +125,6 @@ function startJobs() {
   every(5 * 60e3, async () => { const items = require('./services/exceptions').collect(); require('./services/adminNotifications').syncFromExceptions(items); require('./services/adminTasks').syncFromExceptions(items); });
   every(60e3, () => require('./services/telegram').tick()); // link the owner's Telegram; morning report // today's deals: new ones at midnight (Malta)
   setTimeout(() => require('./services/deals').tick().catch(() => {}), 20e3); // abandoned cart: after 1 hour, then after a day with a code
-  every(3600e3, async () => { if (new Date().getUTCHours() === 2) await ops.dailyBackup(); });
-  every(3600e3, () => require('./services/backup').tick()); // encrypted off-site backup to the private R2 bucket (off until BACKUP_ENCRYPTION_KEY + R2 keys are set)
   every(10 * 60e3, () => require('./services/translate').translatePending());
   every(15 * 60e3, jobMemory.track('ebay-sync', () => require('./services/ebay').tick()));
   every(3600e3, () => require('./services/points').settle()); // Kinan points for delivered orders
@@ -152,4 +150,28 @@ function startJobs() {
   setTimeout(() => require('./services/translate').translatePending().catch(() => {}), 30e3).unref();
 }
 
-module.exports = { runReclassify, cleanup, retrySupplierInbox, startCatalogueJobs, startJobs };
+/** Card payments: Stripe events that were received but not finished, and payments whose webhook failed or never came.
+    Finishing a paid order does everything a payment normally does (supplier purchase, customer email). Count what waits with
+    scripts/jobs-backlog.js before switching this on. Taobao messages share the inbox; only the full job owner handles them. */
+function startPaymentJobs({ taobao = false } = {}) {
+  every(30e3, () => webhooks.processInbox(taobao ? {} : { sources: ['stripe'] }));
+  every(3600e3, () => webhooks.checkUnpaidCards());
+}
+
+/** Copies of the database: the nightly email, and the encrypted off-site copy in the private R2 bucket (off until
+    BACKUP_ENCRYPTION_KEY and the R2 keys are set). */
+function startBackupJobs() {
+  every(3600e3, async () => { if (new Date().getUTCHours() === 2) await ops.dailyBackup(); });
+  every(3600e3, () => require('./services/backup').tick());
+}
+
+/** Expired sessions, sign-in states, reset links and old log entries. */
+function startCleanupJobs() { every(3600e3, async () => cleanup()); }
+
+/** Only some groups (JOB_GROUPS / IMPORT_JOBS, see src/jobOwner.js). */
+function startGroups(groups) {
+  const start = { imports: startCatalogueJobs, payments: startPaymentJobs, backups: startBackupJobs, cleanup: startCleanupJobs };
+  for (const g of groups) start[g]();
+}
+
+module.exports = { startGroups, runReclassify, cleanup, retrySupplierInbox, startCatalogueJobs, startJobs };
