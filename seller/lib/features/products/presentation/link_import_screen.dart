@@ -145,6 +145,8 @@ class _LinkImportScreenState extends ConsumerState<LinkImportScreen> {
           : KPage(
               children: [
                 const SizedBox(height: AppSpacing.md),
+                KBand(title: t.linkBandTitle, subtitle: t.linkBandBody, art: KArt.addproduct),
+                const SizedBox(height: AppSpacing.lg),
                 KPanel(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,

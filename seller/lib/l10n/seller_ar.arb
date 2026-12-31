@@ -389,5 +389,7 @@
   "csvUnsure": "لم يصل رد، وقد تكون بعض المنتجات أُضيفت. راجع منتجاتك قبل رفع الملف مرة أخرى.",
   "csvCreated": "منتجات أُرسلت للمراجعة: {count}",
   "csvFailed": "منتجات بها مشاكل: {count}",
-  "csvRow": "الصف {row}، {title}: {error}"
+  "csvRow": "الصف {row}، {title}: {error}",
+  "linkBandTitle": "إضافة منتج",
+  "linkBandBody": "الصق رابطاً لتعبّئ Kinan الصور والتفاصيل نيابةً عنك."
 }

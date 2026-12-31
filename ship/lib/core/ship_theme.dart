@@ -9,7 +9,7 @@ import 'package:material_ui/material_ui.dart';
 /// KINAN Ship wears the navy of its logo (design tokens `color.app.ship`); its grounds, lines and
 /// text lean the same way, as on the website (`public/assets/kinan.css` `data-app="ship"`).
 abstract final class ShipTheme {
-  static const _own = {'booked', 'van'};
+  static const _own = {'booked', 'scale', 'search', 'van'};
   static final lightColors = KinanColors.light.copyWith(
     jade: KinanShipAccent.primary,
     jadeInk: KinanShipAccent.onPrimary,

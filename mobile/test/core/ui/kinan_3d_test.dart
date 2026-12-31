@@ -49,13 +49,14 @@ double _contrast(Color a, Color b) {
 
 void main() {
   test('every object is in the package and at most 15 KB', () {
-    for (final a in KArt.values) {
+    final shared = KArt.values.where((a) => a.shared);
+    for (final a in shared) {
       final f = File('../packages/kinan_core/${a.asset}');
       expect(f.existsSync(), isTrue, reason: a.asset);
       expect(f.lengthSync(), lessThanOrEqualTo(15 * 1024), reason: a.asset);
     }
     final files = Directory('../packages/kinan_core/assets/objects').listSync().length;
-    expect(files, KArt.values.length, reason: 'no unused picture may be shipped to phones');
+    expect(files, shared.length, reason: 'no unused picture may be shipped to phones');
   });
 
   test('white text is readable on every brand band', () {

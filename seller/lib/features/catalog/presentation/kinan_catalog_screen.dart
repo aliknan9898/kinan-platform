@@ -48,8 +48,6 @@ class _KinanCatalogScreenState extends ConsumerState<KinanCatalogScreen> {
   @override
   Widget build(BuildContext context) {
     final t = SellerLocalizations.of(context);
-    final k = context.k;
-    final type = KinanType.of(context);
     final data = ref.watch(kinanCatalogProvider(_query));
     final departments = data.value?.departments ?? const <CatalogDepartment>[];
     return Scaffold(
@@ -58,7 +56,7 @@ class _KinanCatalogScreenState extends ConsumerState<KinanCatalogScreen> {
         onRefresh: () => ref.refresh(kinanCatalogProvider(_query).future),
         children: [
           const SizedBox(height: AppSpacing.md),
-          if (data.value != null) Text(t.catalogIntro(data.value!.total), style: type.body(size: 13, color: k.muted)),
+          KBand(title: t.kinanCatalogTitle, subtitle: data.value == null ? null : t.catalogIntro(data.value!.total), art: KArt.catalogue),
           const SizedBox(height: AppSpacing.md),
           Row(
             children: [

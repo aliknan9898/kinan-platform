@@ -644,5 +644,7 @@
         "type": "String"
       }
     }
-  }
+  },
+  "linkBandTitle": "Add product",
+  "linkBandBody": "Paste a link and Kinan fills in the photos and details for you."
 }

@@ -9,7 +9,7 @@ import 'package:material_ui/material_ui.dart';
 /// KINAN Seller wears the purple of its logo (design tokens `color.app.seller`); its grounds, lines and
 /// text lean the same way, as on the website (`public/assets/kinan.css` `data-app="seller"`).
 abstract final class SellerTheme {
-  static const _own = {'addproduct', 'identity', 'neworder', 'payout', 'search', 'security', 'store', 'waiting'};
+  static const _own = {'addproduct', 'catalogue', 'identity', 'neworder', 'payout', 'search', 'security', 'store', 'waiting'};
   static final lightColors = KinanColors.light.copyWith(
     jade: KinanSellerAccent.primary,
     jadeInk: KinanSellerAccent.onPrimary,

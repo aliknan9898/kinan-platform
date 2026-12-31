@@ -31,7 +31,19 @@ enum KArt {
   store,
   support,
   van,
-  waiting;
+  waiting,
+
+  // Held only by the apps that show them (their `ownObjects`), so the others do not carry the files.
+  catalogue(shared: false),
+  inspect(shared: false),
+  label(shared: false),
+  pack(shared: false),
+  scale(shared: false);
+
+  const KArt({this.shared = true});
+
+  /// In the shared package; false: only in the `assets/objects/` of the apps that use it.
+  final bool shared;
 
   String get asset => 'assets/objects/$name.webp';
 }
@@ -49,6 +61,8 @@ class KObject extends StatelessWidget {
     width: size,
     height: size,
     fit: BoxFit.contain,
+    // Decoded at the size it is shown at: small in memory on every screen density.
+    cacheHeight: (size * MediaQuery.devicePixelRatioOf(context)).ceil(),
     excludeFromSemantics: true,
     // The place is kept, so the text never jumps, and a missing file never shows an error to a customer.
     errorBuilder: (_, _, _) => SizedBox.square(dimension: size),
@@ -185,6 +199,7 @@ class KBand extends StatelessWidget {
     this.title,
     this.subtitle,
     this.art,
+    this.picture,
     this.color,
     this.header = true,
     this.flush = false,
@@ -193,6 +208,9 @@ class KBand extends StatelessWidget {
   final String? title;
   final String? subtitle;
   final KArt? art;
+
+  /// A picture of the app's own in the place of [art].
+  final Widget? picture;
 
   /// The app's brand colour by default. White text must stay readable on it.
   final Color? color;
@@ -231,7 +249,7 @@ class KBand extends StatelessWidget {
         builder: (context, box) {
           // Large text needs the whole width: the object gives way first.
           final scale = MediaQuery.textScalerOf(context).scale(16) / 16;
-          final object = art != null && scale < 1.6 && box.maxWidth >= 220;
+          final object = (art != null || picture != null) && scale < 1.6 && box.maxWidth >= 220;
           return Row(
             children: [
               Expanded(
@@ -249,7 +267,7 @@ class KBand extends StatelessWidget {
                   ],
                 ),
               ),
-              if (object) ...[const SizedBox(width: 12), KObject(art!, size: box.maxWidth >= 300 ? 72 : 60)],
+              if (object) ...[const SizedBox(width: 12), picture ?? KObject(art!, size: box.maxWidth >= 300 ? 72 : 60)],
             ],
           );
         },

@@ -3,6 +3,7 @@
 
 import 'package:kinan_core/core/ui/kinan_actions.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:kinan_core/core/ui/password_field.dart';
 import 'package:kinan_account/account_deletion.dart' show identityConfirmedProvider;
 import 'package:kinan_account/l10n/account_localizations.dart';
 import 'package:kinan_account/l10n/sign_in_server_text.dart';
@@ -177,10 +178,9 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
         if (e.needsPassword) ...[
           Text(t.deletePasswordHelp),
           const SizedBox(height: 8),
-          TextField(
+          KPasswordField(
             key: const Key('delete.password'),
             controller: _password,
-            obscureText: true,
             autofillHints: const [AutofillHints.password],
             decoration: InputDecoration(labelText: t.deletePasswordLabel, border: const OutlineInputBorder()),
             onChanged: (_) => setState(() {}),

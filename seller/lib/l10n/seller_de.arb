@@ -389,5 +389,7 @@
   "csvUnsure": "Es kam keine Antwort, einige Produkte wurden vielleicht schon hinzugefügt. Prüfe deine Produkte, bevor du die Datei erneut hochlädst.",
   "csvCreated": "Zur Prüfung gesendete Produkte: {count}",
   "csvFailed": "Produkte mit Problemen: {count}",
-  "csvRow": "Zeile {row}, {title}: {error}"
+  "csvRow": "Zeile {row}, {title}: {error}",
+  "linkBandTitle": "Produkt hinzufügen",
+  "linkBandBody": "Link einfügen – Kinan ergänzt Fotos und Angaben für Sie."
 }

@@ -7,6 +7,7 @@ import 'package:kinan_core/core/theme/app_colors.dart';
 import 'package:kinan_core/core/theme/app_theme.dart';
 import 'package:kinan_core/core/ui/kinan_icons.dart';
 import 'package:kinan_core/core/ui/kinan_ui.dart';
+import 'package:kinan_core/core/ui/tab_bar_3d.dart';
 import 'package:kinan_device/site_links.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -80,18 +81,22 @@ class SellerShell extends ConsumerWidget {
         index: tab.index,
         children: const [DashboardScreen(), SellerOrdersScreen(), ProductsScreen(), EarningsScreen(), AccountScreen()],
       ),
-      bottomNavigationBar: NavigationBar(
-        labelTextStyle: WidgetStatePropertyAll(
-          KinanType.of(context).body(size: MediaQuery.sizeOf(context).width < 370 ? 10 : 12, weight: FontWeight.w600),
-        ),
-        selectedIndex: tab.index,
-        onDestinationSelected: (i) => ref.read(sellerTabProvider.notifier).show(SellerTab.values[i]),
-        destinations: [
-          NavigationDestination(key: const Key('tab.dashboard'), icon: const Icon(Icons.home_outlined), label: t.navHome),
-          NavigationDestination(key: const Key('tab.orders'), icon: const Icon(Icons.receipt_long_outlined), label: t.navOrders),
-          NavigationDestination(key: const Key('tab.products'), icon: const Icon(Icons.inventory_2_outlined), label: t.navProducts),
-          NavigationDestination(key: const Key('tab.earnings'), icon: const Icon(Icons.payments_outlined), label: t.navEarnings),
-          NavigationDestination(key: const Key('tab.account'), icon: const Icon(Icons.more_horiz), label: t.navMore),
+      bottomNavigationBar: KFloatingTabBar(
+        selected: tab.index,
+        onSelect: (i) => ref.read(sellerTabProvider.notifier).show(SellerTab.values[i]),
+        tabs: [
+          for (final (id, icon, label) in [
+            ('dashboard', Icons.home_outlined, t.navHome),
+            ('orders', Icons.receipt_long_outlined, t.navOrders),
+            ('products', Icons.inventory_2_outlined, t.navProducts),
+            ('earnings', Icons.payments_outlined, t.navEarnings),
+            ('account', Icons.more_horiz, t.navMore),
+          ])
+            KTab(
+              id: id,
+              label: label,
+              icon: (color) => Icon(icon, size: 22, color: color),
+            ),
         ],
       ),
     );

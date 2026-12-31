@@ -2,6 +2,7 @@
 // Proprietary and confidential. See LICENSE.
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:kinan_core/core/ui/password_field.dart';
 import 'package:kinan_account/sign_in_options.dart';
 import 'package:kinan_account/social_icons_row.dart';
 import 'package:kinan_account/whatsapp_sign_in_screen.dart';
@@ -163,10 +164,9 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                       const SizedBox(height: AppSpacing.md),
                       KField(
                         label: t.password,
-                        child: TextField(
+                        child: KPasswordField(
                           key: const Key('signin.password'),
                           controller: _password,
-                          obscureText: true,
                           autofillHints: const [AutofillHints.password],
                           onSubmitted: (_) => _submit(),
                         ),

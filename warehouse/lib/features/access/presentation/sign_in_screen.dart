@@ -3,6 +3,7 @@
 
 import 'package:kinan_core/core/ui/kinan_actions.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:kinan_core/core/ui/password_field.dart';
 import 'package:kinan_core/core/preferences/app_preferences.dart';
 import 'package:kinan_core/core/theme/app_colors.dart';
 import 'package:kinan_core/core/theme/app_theme.dart';
@@ -94,11 +95,10 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                         textInputAction: TextInputAction.next,
                         autocorrect: false,
                       ),
-                      TextField(
+                      KPasswordField(
                         key: const Key('signin.password'),
                         controller: _password,
                         decoration: InputDecoration(hintText: t.password),
-                        obscureText: true,
                         autofillHints: const [AutofillHints.password],
                         onSubmitted: (_) => _submit(),
                       ),

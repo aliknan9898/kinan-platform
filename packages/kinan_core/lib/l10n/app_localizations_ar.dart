@@ -48,4 +48,10 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get launchWait => 'لحظة، نجهّز كل شيء';
+
+  @override
+  String get showPassword => 'إظهار كلمة المرور';
+
+  @override
+  String get hidePassword => 'إخفاء كلمة المرور';
 }

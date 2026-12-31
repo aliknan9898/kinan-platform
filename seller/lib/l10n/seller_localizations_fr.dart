@@ -1262,4 +1262,10 @@ class SellerLocalizationsFr extends SellerLocalizations {
   String csvRow(String row, String title, String error) {
     return 'Ligne $row, $title : $error';
   }
+
+  @override
+  String get linkBandTitle => 'Ajouter un produit';
+
+  @override
+  String get linkBandBody => 'Collez un lien et Kinan remplit les photos et les détails pour vous.';
 }

@@ -3,6 +3,7 @@
 
 import 'package:kinan_core/core/ui/kinan_actions.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:kinan_core/core/ui/password_field.dart';
 import 'package:kinan_core/core/theme/app_colors.dart';
 import 'package:kinan_core/core/theme/app_theme.dart';
 import 'package:kinan_core/core/ui/kinan_ui.dart';
@@ -112,7 +113,7 @@ class _NewPasswordScreenState extends ConsumerState<NewPasswordScreen> {
       padding: const EdgeInsetsDirectional.only(bottom: AppSpacing.md),
       child: KField(
         label: label,
-        child: TextField(key: Key(key), controller: c, obscureText: true, autofillHints: hints),
+        child: KPasswordField(key: Key(key), controller: c, autofillHints: hints),
       ),
     );
     return _GateCard(
