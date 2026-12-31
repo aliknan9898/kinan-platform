@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en" dir="ltr" data-app="site">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>KINAN eSIM: mobile data for your trip</title>
+  <meta name="description" content="Compare travel eSIM data plans by country. KINAN shows the plans; Roamify sells and delivers them.">
+  <link rel="icon" href="/assets/icon-192.png">
+  <script src="/assets/app-settings.js"></script><script src="/assets/page-lang.js"></script>
+  <link rel="stylesheet" href="/assets/fonts.css">
+  <link rel="stylesheet" href="/assets/kinan.css">
+  <link rel="stylesheet" href="/assets/app-settings.css">
+  <link rel="stylesheet" href="/assets/site-pages.css?v=4">
+  <style>
+    .es-list { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); margin: 0; padding: 0; list-style: none; }
+    .es-plan { display: flex; flex-direction: column; gap: 10px; }
+    .es-data { font: 700 26px/1.2 var(--font-display); }
+    .es-facts { margin: 0; padding: 0; list-style: none; font-size: 15px; color: var(--ink-secondary); display: grid; gap: 4px; }
+    .es-buy { margin-block-start: auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .es-price { font-weight: 700; font-size: 18px; color: var(--price-ink); }
+    :root[data-theme="dark"] .es-price { color: var(--ink); }
+    .es-note { max-width: 72ch; }
+  </style>
+  <link rel="stylesheet" href="/assets/kinan-3d.css">
+  <script src="/assets/theme.js"></script>
+  <link rel="stylesheet" href="/assets/experience.css">
+  <script src="/assets/experience.js" data-app="site"></script>
+</head>
+<body class="k3 k3-site">
+<header class="topbar site-tabs"><div class="wrap">
+  <a class="brand" href="/esim"><img class="brand-mark" src="/assets/icon-192.png" width="32" height="32" alt=""><bdi>KINAN eSIM</bdi></a>
+  <nav class="site-nav"><a class="sitelink" href="/shop" data-t="shop">Shop</a></nav>
+  <span class="site-set" id="settings"></span>
+</div></header>
+<main class="site-main">
+  <section class="k3-band kn-band"><div class="kn-band__txt"><h1 data-t="title">Mobile data for your trip</h1>
+  <p data-t="lead">Choose where you live and where you are going, then compare the eSIM plans for that country.</p></div><img class="kn-art" src="/assets/obj-travel.webp" width="150" height="150" alt="" decoding="async"></section>
+
+  <section class="site-card">
+    <form class="site-two" id="search">
+      <div class="site-field"><label for="from" data-t="from">Where you live</label><select id="from" required></select></div>
+      <div class="site-field"><label for="to" data-t="to">Where you will use it</label><select id="to" required></select></div>
+      <button class="btn" data-t="show">Show plans</button>
+    </form>
+    <div class="msg" id="msg" role="status"></div>
+  </section>
+
+  <section id="results" hidden>
+    <h2 id="results-h" tabindex="-1"></h2>
+    <p class="muted es-note" data-t="ad">Roamify sells these plans. KINAN earns a commission when you buy one through this page.</p>
+    <ul class="es-list" id="list"></ul>
+  </section>
+
+  <h2 data-t="before_h">Before you buy</h2>
+  <div class="site-grid">
+    <div class="site-card"><h3 data-t="b1_h">Who sells the plan</h3><p class="muted" data-t="b1">Roamify sells the plan, takes the payment, delivers the eSIM and handles refunds under its own terms. KINAN earns a commission when you buy through this page.</p></div>
+    <div class="site-card"><h3 data-t="b2_h">Check your phone</h3><p class="muted" data-t="b2">Your phone must support eSIM and must not be locked to one network. Check this in its settings or with your operator first.</p></div>
+    <div class="site-card"><h3 data-t="b3_h">Price and plan details</h3><p class="muted" data-t="b3">The price and details shown by Roamify at checkout are the ones that count.</p></div>
+  </div>
+</main>
+<footer class="site-foot"><bdi>© 2026 KINAN COMMERCE LTD</bdi> · <a href="/privacy" data-t="privacy">Privacy</a> · <a href="/contact" data-t="contact">Contact</a></footer>
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const AR = {
+    page: 'KINAN eSIM: إنترنت لرحلتك', shop: 'المتجر', title: 'إنترنت لرحلتك', lead: 'اختر بلد إقامتك والبلد الذي ستسافر إليه، ثم قارن باقات eSIM المتاحة هناك.',
+    from: 'بلد إقامتك', to: 'البلد الذي ستستخدمها فيه', show: 'اعرض الباقات', ad: 'تبيع Roamify هذه الباقات، وتحصل KINAN على عمولة عند الشراء من هذه الصفحة.', before_h: 'قبل الشراء',
+    b1_h: 'من يبيع الباقة؟', b1: 'تبيع Roamify الباقة وتستلم الدفع وترسل الشريحة وتتولى الاسترداد وفق شروطها. وتحصل KINAN على عمولة عند الشراء من هذه الصفحة.',
+    b2_h: 'تأكد من هاتفك', b2: 'يجب أن يدعم هاتفك eSIM وألا يكون مقفلًا على شبكة واحدة. تحقق من الإعدادات أو من شركة الاتصالات أولًا.',
+    b3_h: 'السعر وتفاصيل الباقة', b3: 'السعر والتفاصيل المعتمدة هي التي تظهر لك في Roamify عند الدفع.', privacy: 'الخصوصية', contact: 'تواصل معنا'
+  };
+  const UI = {
+    en: {
+      choose: 'Choose a country', loading: 'Loading plans…', plans: (c) => `Plans for ${c}`, unlimited: 'Unlimited data', data: 'Data plan', days: (n) => (n === 1 ? '1 day' : `${n} days`),
+      identity: 'Identity check needed', hotspot: 'Hotspot allowed', topup: 'Can be topped up', networks: 'Networks', price: 'See the price at Roamify', buy: 'Buy at Roamify',
+      none: 'There are no plans for this country right now.', restricted: 'We cannot offer this service for the countries you chose.', review: 'This service is not open for the countries you chose yet.',
+      later: 'Plans for this country are not available right now. Please try again later.', changed: 'That plan is no longer offered. Choose another one below.', closed: 'The list of countries is not ready yet. Please come back later.', error: 'The plans could not be loaded. Check your connection and try again.'
+    },
+    ar: {
+      choose: 'اختر البلد', loading: 'جارٍ تحميل الباقات…', plans: (c) => `باقات ${c}`, unlimited: 'إنترنت بلا حد', data: 'باقة إنترنت', days: (n) => (n === 1 ? 'يوم واحد' : n === 2 ? 'يومان' : n <= 10 ? `${n} أيام` : `${n} يومًا`),
+      identity: 'تتطلب التحقق من الهوية', hotspot: 'تسمح بمشاركة الإنترنت', topup: 'يمكن إعادة شحنها', networks: 'الشبكات', price: 'السعر في Roamify', buy: 'اشترِ من Roamify',
+      none: 'لا توجد باقات لهذا البلد حاليًا.', restricted: 'لا يمكننا تقديم هذه الخدمة للبلدان التي اخترتها.', review: 'هذه الخدمة غير متاحة بعد للبلدان التي اخترتها.',
+      later: 'باقات هذا البلد غير متاحة الآن. حاول لاحقًا.', changed: 'لم تعد هذه الباقة معروضة. اختر باقة أخرى.', closed: 'قائمة البلدان ليست جاهزة بعد. عد لاحقًا.', error: 'تعذر تحميل الباقات. تحقق من الاتصال وحاول مرة أخرى.'
+    }
+  };
+  const lang = KinanSettings.language(); const ar = lang === 'ar'; const u = ar ? UI.ar : UI.en;
+  if (ar) {
+    document.documentElement.lang = 'ar'; document.documentElement.dir = 'rtl'; document.title = AR.page;
+    document.querySelectorAll('[data-t]').forEach((el) => { if (AR[el.dataset.t]) el.textContent = AR[el.dataset.t]; });
+  }
+  $('#settings').innerHTML = KinanSettings.button('sitelink');
+
+  const names = new Intl.DisplayNames([lang], { type: 'region' });
+  const store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } } };
+  const say = (text, bad) => { const m = $('#msg'); m.textContent = text || ''; m.classList.toggle('bad', !!bad); };
+  function fill(sel, codes, value) {
+    const list = codes.map((c) => [c, names.of(c)]).sort((a, b) => a[1].localeCompare(b[1], lang));
+    sel.innerHTML = `<option value="">${esc(u.choose)}</option>` + list.map(([c, n]) => `<option value="${esc(c)}">${esc(n)}</option>`).join('');
+    if (codes.includes(value)) sel.value = value;
+  }
+  const amount = (o) => (o.unlimited ? u.unlimited : o.data_amount && o.data_unit ? `<bdi>${esc(o.data_amount)} ${esc(o.data_unit)}</bdi>` : u.data);
+  function price(p) {
+    if (!p) return `<span class="muted">${esc(u.price)}</span>`;
+    let t; try { t = new Intl.NumberFormat(ar ? 'ar-u-nu-latn' : lang, { style: 'currency', currency: p.currency }).format(Number(p.amount)); } catch { t = `${p.amount} ${p.currency}`; }
+    return `<span class="es-price"><bdi>${esc(t)}</bdi></span>`;
+  }
+  const plan = (o, from) => `<li class="site-card es-plan"><div><div class="es-data">${amount(o)}</div><div class="muted">${esc(u.days(o.validity_days))}</div></div>
+    <ul class="es-facts">${[o.identity_check && u.identity, o.hotspot && u.hotspot, o.top_up && u.topup].filter(Boolean).map((x) => `<li>${esc(x)}</li>`).join('')}${o.networks.length ? `<li>${esc(u.networks)}: <bdi>${esc(o.networks.join(', '))}</bdi></li>` : ''}</ul>
+    <div class="es-buy">${price(o.price)}<a class="btn sm" rel="sponsored nofollow noopener" target="_blank" href="/api/global/v1/esim/go/${esc(o.id)}?from=${esc(from)}" aria-label="${esc(u.buy)}: ${esc(o.name)}">${esc(u.buy)}</a></div></li>`;
+
+  $('#search').onsubmit = async (ev) => {
+    ev.preventDefault(); const from = $('#from').value; const to = $('#to').value; if (!from || !to) return;
+    store.set('kinan_esim_from', from); $('#results').hidden = true; say(u.loading);
+    try {
+      const r = await fetch(`/api/global/v1/esim/offers?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`);
+      if (!r.ok) throw new Error(String(r.status));
+      const j = await r.json(); const s = j.availability.status;
+      if (!j.offers.length) return say(s === 'RESTRICTED' ? u.restricted : s === 'MANUAL_REVIEW' ? u.review : s === 'TEMPORARILY_UNAVAILABLE' ? u.later : u.none);
+      say(''); $('#results-h').textContent = u.plans(names.of(to));
+      $('#list').innerHTML = j.offers.map((o) => plan(o, from)).join('');
+      $('#results').hidden = false; $('#results-h').focus();
+    } catch { say(u.error, true); }
+  };
+
+  // Every country can be a home country; the server decides what is offered there
+  const notice = new URLSearchParams(location.search).get('notice');
+  fetch('/api/global/v1/esim/destinations').then((r) => { if (!r.ok) throw new Error(); return r.json(); }).then((j) => {
+    fill($('#from'), j.home, store.get('kinan_esim_from'));
+    fill($('#to'), j.countries, new URLSearchParams(location.search).get('to'));
+    say(!j.countries.length ? u.closed : notice === 'changed' ? u.changed : notice === 'unavailable' ? u.later : '');
+  }).catch(() => say(u.error, true));
+})();
+</script>
+</body>
+</html>
