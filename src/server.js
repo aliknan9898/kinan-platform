@@ -536,7 +536,17 @@ if (require.main === module && process.env.KINAN_COPY_MODE === '1') {
   if (require('./nss/client').enabled()) require('./nss/client').check().then((r) => { console.log(`[nss] NextSmartShip ${process.env.NSS_CUSTOMER_CODE || ''}: ${r.ok ? 'connected' : 'NOT connected'} — ${r.message}`); if (r.ok) require('./services/nss').registerWebhook().catch((e) => console.warn('[nss] webhook:', e.message)); });
   stripe.setup().then((r) => { if (r.ok) console.log(`[stripe] ready (${r.mode} mode)`); }).catch((e) => console.error('[stripe] setup failed:', e.message));
   // Render stops the instance with SIGTERM: write pending changes first
-  const stop = async () => { try { await db.close(); } catch { /* exiting */ } process.exit(0); };
+  let stopping = false;
+  const stop = async () => {
+    if (stopping) return;
+    stopping = true;
+    setTimeout(() => { console.error(`[stop] ${db.pendingWrites()} change(s) could not be saved in time`); process.exit(1); }, 25e3).unref(); // Render kills the process after 30 seconds
+    // Let requests in progress finish (up to 8 seconds), so what they change is saved too
+    await Promise.race([new Promise((done) => server.close(done)), new Promise((done) => setTimeout(done, 8e3))]);
+    // Exit right after the last write. Not db.close(): it waits for every connection, and the scheduled jobs hold one
+    try { await db.flush(); } catch { /* exiting */ }
+    process.exit(0);
+  };
   process.on('SIGTERM', stop); process.on('SIGINT', stop);
 })();
 
