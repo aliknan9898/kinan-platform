@@ -77,3 +77,29 @@ Local server, slow 4G and a four times slower processor, median of 2 runs. Compa
 - Server: 965 tests, 951 passed, 0 failed, 14 skipped (PostgreSQL). `test/mobile-api.test.js` now also checks Reels data and questions.
 - Reels 47 and Ship 28 app tests, all passed: password, Apple, Google, another account, blocked, refund balance, no answer, Arabic, staff.
 - Not tested: a real deletion with a real Apple or Google account, or on a phone.
+
+## Android parity round (31 December 2026, app code at `53a2358`)
+
+Tests (`scripts/apps.sh check`): Shop 259, Seller 87, Ship 57, Admin 25, Warehouse 62, Reels 59, and the four shared packages, all passed.
+
+Release builds with `prod` settings and `KINAN_VERIFY_BUILD=1`, so debug-signed: Google Play refuses them until the owner's upload key exists.
+
+| App | App Bundle | Test APK | Version | Permissions beyond `INTERNET` |
+|---|---|---|---|---|
+| Shop | 81.9 MB | 79.8 MB | 1.0.0 (1) | notifications, biometrics, NFC, vibrate, network state, wake lock |
+| Seller | 61.0 MB | 62.2 MB | 1.0.0 (1) | none |
+| Ship | 59.3 MB | 60.2 MB | 1.0.1 (2) | none |
+| Admin | 58.4 MB | 59.3 MB | 1.0.0 (1) | none |
+| Warehouse | 72.3 MB | 80.9 MB | 1.0.0 (1) | camera, network state |
+| Reels | 59.2 MB | 60.3 MB | 1.0.0 (1) | none |
+
+Read from the built files, all six: target Android 16 (API 36), minimum Android 7 (API 24), 64-bit code, 16 KB memory pages (libraries and APK), not debuggable, no backup, and the merged-manifest and compliance checks.
+
+Still on the website only:
+
+- Shop: saved cards, invitation codes, buy-for-me, paying extra shipping from the wallet. Wallet, points and gift cards are left out on purpose (`mobile/tool/check_store_compliance.py`).
+- Seller: adding from suppliers, identity check, payouts, eBay, supplier payment, bulk import.
+- Admin: most management pages.
+- Ship: offers that need a customs form. Warehouse: MaltaPost booking.
+
+Not tested: a real phone or emulator, push notifications (no Firebase values), opening `https://kinan.shop` links in the app (`ANDROID_CERT_SHA256` is not set), real payments. iOS was not built.
